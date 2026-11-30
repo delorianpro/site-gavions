@@ -51,6 +51,8 @@ Em outro terminal, defina a URL correspondente e, opcionalmente, a pasta de saí
 ```bash
 export QA_BASE_URL=http://127.0.0.1:3107
 # QA_OUTPUT_DIR deve apontar para uma pasta externa ao checkout.
+node scripts/qa/black-friday.mjs
+node scripts/qa/black-friday-hydration.mjs
 node scripts/qa/leads.mjs
 node scripts/qa/form.mjs
 node scripts/qa/interactions.mjs
@@ -79,6 +81,8 @@ a regressão da aplicação disponível em checkouts que não tenham o site anti
 
 | Script | Responsabilidade |
 | --- | --- |
+| `black-friday.mjs` | Prazo absoluto, formatos, limite de 48 horas, snapshots de SSR/hidratação e limpeza do relógio compartilhado |
+| `black-friday-hydration.mjs` | HTML inicial real, console, recargas com cache do navegador limpo, desktop/mobile, transição e encerramento; funciona em dev e produção |
 | `leads.mjs` | Validação, máscara, saneamento, codificação, contratos de resposta, timeout, cancelamento e filtragem de analytics |
 | `form.mjs` | Cinco etapas, teclado, foco, persistência, composição, honeypot, duplicidade, falhas, alternativas, ausência de destino e proteção sem JS/pré-hidratação |
 | `interactions.mjs` | Cabeçalho, abas, FAQ, reveals, CTA móvel, sequência/replay/limpeza da simulação e movimento reduzido |
