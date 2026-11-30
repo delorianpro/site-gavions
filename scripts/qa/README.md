@@ -54,6 +54,10 @@ export QA_BASE_URL=http://127.0.0.1:3107
 node scripts/qa/black-friday.mjs
 node scripts/qa/black-friday-hydration.mjs
 node scripts/qa/leads.mjs
+node scripts/qa/leads-api.mjs
+node scripts/qa/client-secrets.mjs
+node scripts/qa/seo.mjs
+node scripts/qa/back-to-top.mjs
 node scripts/qa/form.mjs
 node scripts/qa/interactions.mjs
 node scripts/qa/page.mjs
@@ -62,8 +66,9 @@ node scripts/qa/accessibility.mjs
 ```
 
 Cada comando informa o resultado e/ou grava `report.json` na pasta da suíte.
-Código de saída diferente de zero sinaliza falha. `leads.mjs` não exige servidor
-nem navegador. Os demais exigem a aplicação e o Chrome/Chromium.
+Código de saída diferente de zero sinaliza falha. `leads.mjs`, `leads-api.mjs` e `black-friday.mjs` não exigem servidor nem navegador.
+`client-secrets.mjs` exige build pronto e as variáveis locais, mas não faz rede
+nem imprime credenciais. Os demais exigem a aplicação e o Chrome/Chromium.
 
 Para referência original, configure o caminho correspondente ao seu ambiente:
 
@@ -81,18 +86,26 @@ a regressão da aplicação disponível em checkouts que não tenham o site anti
 
 | Script | Responsabilidade |
 | --- | --- |
-| `black-friday.mjs` | Prazo absoluto, formatos, limite de 48 horas, snapshots de SSR/hidratação e limpeza do relógio compartilhado |
+| `black-friday.mjs` | Calendário, prazo absoluto, formatos, limite de 48 horas, snapshots de SSR/hidratação, retomada da campanha e limpeza do relógio compartilhado |
 | `black-friday-hydration.mjs` | HTML inicial real, console, recargas com cache do navegador limpo, desktop/mobile, transição e encerramento; funciona em dev e produção |
-| `leads.mjs` | Validação, máscara, saneamento, codificação, contratos de resposta, timeout, cancelamento e filtragem de analytics |
-| `form.mjs` | Cinco etapas, teclado, foco, persistência, composição, honeypot, duplicidade, falhas, alternativas, ausência de destino e proteção sem JS/pré-hidratação |
+| `leads.mjs` | Validação, máscara, saneamento, codificação, contratos de resposta, POST permitido, confirmação explícita, timeout, cancelamento e filtragem de analytics |
+| `form.mjs` | Cinco etapas, teclado, foco, persistência, composição, honeypot, duplicidade, desafio, falhas, alternativas, ausência de destino, estados responsivos e proteção sem JS/pré-hidratação |
+| `leads-api.mjs` | Handlers com fetch/relógio/ambiente fictícios: normalização, obrigatórios/opcionais, listas, consentimento, origem, token, limites e falhas do Supabase |
+| `client-secrets.mjs` | Procura valores e referências de credenciais no bundle público e HTML pré-renderizado, sem exibi-los |
 | `interactions.mjs` | Cabeçalho, abas, FAQ, reveals, CTA móvel, sequência/replay/limpeza da simulação e movimento reduzido |
 | `page.mjs` | Avisos/proporções das imagens em oito larguras, metadados, IDs, alt, reflow, ano e fallback sem JS |
+| `seo.mjs` | HTML HTTP inicial sem navegador, grafo JSON-LD, referências, URLs oficiais, omissão de abrangência ainda não visível, PNG do logotipo e serialização contra fechamento de script |
+| `back-to-top.mjs` | Limite de rolagem, teclado, colisão com CTA, retorno ao topo com movimento reduzido e fallback sem JavaScript/IntersectionObserver em desktop e mobile |
 | `simulation.mjs` | Contraste sobre fundos rasterizados reais, estados parciais/concluídos, replay, movimento reduzido e capturas |
 | `accessibility.mjs` | Axe nos estados pendente e concluído; verificações inconclusivas continuam explícitas |
 | `visual.mjs` | Comparação da geometria das seções e das cinco telas ilustrativas com o original |
 
 `browser.mjs` centraliza CDP, isolamento, instrumentação e os mocks; `config.mjs`
 centraliza caminhos, origem local e configuração fictícia. Não são comandos de teste.
+`structured-data.mjs` compartilha as asserções do grafo entre `seo.mjs` e
+`page.mjs`; este também verifica o JSON-LD após hidratação e com JavaScript desativado.
+`seo.mjs` requer somente a aplicação local e TypeScript já instalado; não exige navegador,
+não chama rotas de leads e não consulta serviços externos.
 
 A simulação usa temporizadores controlados apenas no navegador de QA para manter
 instantes equivalentes durante a amostragem. A regressão de interações também
@@ -117,6 +130,8 @@ para revisão manual. Capturas não são comparadas pixel a pixel entre engines.
 - Nos ensaios que exercitam o formulário, sua configuração é substituída na resposta HTML/RSC do
   navegador por e-mail `qa@example.invalid`, número fictício ou endpoint local
   interceptado. A configuração da aplicação não é editada.
+- GET de desafio `/api/leads/token` também é simulado no CDP. O POST nunca
+  alcança a rota real que acessaria o Supabase.
 - A leitura de página sem fixture bloqueia também cliques, teclado e submissões
   no formulário; nenhum POST é permitido nesse modo.
 - Aberturas de janela, beacons e cliques externos são bloqueados. Testes que
