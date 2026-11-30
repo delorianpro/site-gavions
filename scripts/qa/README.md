@@ -51,10 +51,11 @@ Em outro terminal, defina a URL correspondente e, opcionalmente, a pasta de saí
 ```bash
 export QA_BASE_URL=http://127.0.0.1:3107
 # QA_OUTPUT_DIR deve apontar para uma pasta externa ao checkout.
+node scripts/qa/black-friday.mjs
+node scripts/qa/black-friday-hydration.mjs
 node scripts/qa/leads.mjs
 node scripts/qa/leads-api.mjs
 node scripts/qa/client-secrets.mjs
-node scripts/qa/black-friday.mjs
 node scripts/qa/seo.mjs
 node scripts/qa/back-to-top.mjs
 node scripts/qa/form.mjs
@@ -85,11 +86,12 @@ a regressão da aplicação disponível em checkouts que não tenham o site anti
 
 | Script | Responsabilidade |
 | --- | --- |
-| `leads.mjs` | Validação, máscara, saneamento, POST permitido, confirmação explícita, timeout, cancelamento e filtragem de analytics |
-| `form.mjs` | Cinco etapas, teclado, foco, persistência, composição, honeypot, duplicidade, desafio, falhas, estados responsivos e proteção sem JS/pré-hidratação |
+| `black-friday.mjs` | Calendário, prazo absoluto, formatos, limite de 48 horas, snapshots de SSR/hidratação, retomada da campanha e limpeza do relógio compartilhado |
+| `black-friday-hydration.mjs` | HTML inicial real, console, recargas com cache do navegador limpo, desktop/mobile, transição e encerramento; funciona em dev e produção |
+| `leads.mjs` | Validação, máscara, saneamento, codificação, contratos de resposta, POST permitido, confirmação explícita, timeout, cancelamento e filtragem de analytics |
+| `form.mjs` | Cinco etapas, teclado, foco, persistência, composição, honeypot, duplicidade, desafio, falhas, alternativas, ausência de destino, estados responsivos e proteção sem JS/pré-hidratação |
 | `leads-api.mjs` | Handlers com fetch/relógio/ambiente fictícios: normalização, obrigatórios/opcionais, listas, consentimento, origem, token, limites e falhas do Supabase |
 | `client-secrets.mjs` | Procura valores e referências de credenciais no bundle público e HTML pré-renderizado, sem exibi-los |
-| `black-friday.mjs` | Regressão do calendário, contador e retomada da campanha |
 | `interactions.mjs` | Cabeçalho, abas, FAQ, reveals, CTA móvel, sequência/replay/limpeza da simulação e movimento reduzido |
 | `page.mjs` | Avisos/proporções das imagens em oito larguras, metadados, IDs, alt, reflow, ano e fallback sem JS |
 | `seo.mjs` | HTML HTTP inicial sem navegador, grafo JSON-LD, referências, URLs oficiais, omissão de abrangência ainda não visível, PNG do logotipo e serialização contra fechamento de script |

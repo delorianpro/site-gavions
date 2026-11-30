@@ -34,11 +34,24 @@
   letter-spacing: -.04em;
   white-space: nowrap;
 }
-.countdown { align-items: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.countdown {
+  --countdown-unit-size: .5rem;
+  --countdown-unit-line-height: 1.2;
+  --countdown-unit-gap: 2px;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Mantém a altura original, repartindo o espaço das unidades ocultas em torno do bloco visível. */
+.countdown[data-countdown-format="days"] {
+  padding-block: calc((var(--countdown-unit-size) * var(--countdown-unit-line-height) + var(--countdown-unit-gap)) / 2);
+}
+.countdown[data-countdown-format="days"] .units { display: none; }
 .banner > .countdown { border-left: 1px solid #ffffff24; padding-left: 10px; }
 .ends { color: #e0e7df; font-size: .625rem; line-height: 1.1; font-weight: 650; letter-spacing: .035em; }
-.time { color: #49ef20; font-size: 1.5rem; line-height: 1.925rem; font-weight: 900; letter-spacing: -.045em; }
-.units { display: flex; justify-content: space-between; width: 100%; max-width: 110px; margin-top: 2px; padding-inline: 4px; color: #e0e7df; font-size: .5rem; line-height: 1.2; letter-spacing: .1em; }
+.time { color: #49ef20; font-size: 1.6rem; line-height: 1.925rem; font-weight: 900; letter-spacing: -.045em; transform: translateY(3px); }
+.units { display: flex; justify-content: space-between; width: 100%; max-width: 110px; margin-top: var(--countdown-unit-gap); padding-inline: 4px; color: #e0e7df; font-size: var(--countdown-unit-size); line-height: var(--countdown-unit-line-height); letter-spacing: .1em; }
 
 /* Arte única: faixa, conexão e pingente mantêm a proporção original. */
 @media (min-width: 1100px) {
@@ -57,6 +70,8 @@
   .artwork { width: 100%; height: auto; }
   /* Centro da superfície circular na arte 1017 × 1546: aproximadamente (736, 1292). */
   .desktop > .countdown {
+    --countdown-unit-size: 3.4cqw;
+    --countdown-unit-gap: 1cqw;
     position: absolute;
     left: 72.37%;
     top: 83.57%;
@@ -66,7 +81,7 @@
   .desktop .ends, .desktop .time, .desktop .units { color: #082702; }
   .desktop .ends { font-size: 4cqw; font-weight: 800; }
   .desktop .time { margin-top: 1.4cqw; font-size: 8.2cqw; line-height: 1; font-weight: 900; }
-  .desktop .units { max-width: none; margin-top: 1cqw; padding-inline: 1cqw; font-size: 3.4cqw; font-weight: 750; }
+  .desktop .units { max-width: none; padding-inline: 1cqw; font-weight: 750; }
 }
 @media (max-width: 1500px){
   .desktop { 
@@ -125,8 +140,12 @@
 
   }
   /* Centro do medalhão na nova arte 1254 × 1254: aproximadamente (766, 1006). */
-  .desktop > .countdown { left: 61.1%; top: 80.22%; width: 24%; }
+  .desktop > .countdown {
+    --countdown-unit-size: 2.1cqw;
+    --countdown-unit-gap: .65cqw;
+    left: 61.1%; top: 80.22%; width: 24%;
+  }
   .desktop .ends { font-size: 2.6cqw; }
   .desktop .time { margin-top: .9cqw; font-size: 4.9cqw; }
-  .desktop .units { width: 88%; margin-top: .65cqw; padding-inline: .5cqw; font-size: 2.1cqw; }
+  .desktop .units { width: 88%; padding-inline: .5cqw; }
 }

@@ -19,13 +19,24 @@ export function getBlackFridayRemainingSeconds(
 }
 
 export function formatBlackFridayCountdown(remainingSeconds: number) {
+  const isDays = remainingSeconds > 48 * 3600;
+  if (isDays) {
+    const days = Math.ceil(remainingSeconds / 86400);
+    return {
+      time: `${String(days).padStart(2, "0")} DIAS`,
+      label: `${days} dias restantes`,
+      isDays,
+    };
+  }
+
   const hours = Math.floor(remainingSeconds / 3600);
   const minutes = Math.floor((remainingSeconds % 3600) / 60);
   const seconds = remainingSeconds % 60;
 
   return {
-    time: `${String(hours).padStart(3, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`,
+    time: `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`,
     label: `${hours} horas, ${minutes} minutos e ${seconds} segundos`,
+    isDays,
   };
 }
 
