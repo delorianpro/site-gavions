@@ -181,6 +181,39 @@ test("Intervalo encerra em zero e não é criado para visitantes após o prazo",
   stopExpired();
 });
 
+test("Visibilidade usa o mesmo prazo e encerra exatamente às 17h de Brasília", () => {
+  const v = visitor(end - 1);
+  assert.equal(v.api.blackFridayVisibility.getSnapshot(), false);
+  const stop = v.api.blackFridayVisibility.subscribe(() => {});
+  assert.equal(v.api.blackFridayVisibility.getSnapshot(), true);
+  v.tick(end);
+  assert.equal(v.api.blackFridayVisibility.getSnapshot(), false);
+  assert.equal(v.intervals.size, 0);
+  assert.equal(v.events.size, 0);
+  stop();
+  for (const now of [end, end + 1, end + 86400000]) {
+    const expired = visitor(now);
+    const unsubscribe = expired.api.blackFridayVisibility.subscribe(() => {});
+    assert.equal(expired.api.blackFridayVisibility.getSnapshot(), false);
+    assert.equal(expired.intervals.size, 0);
+    assert.equal(expired.events.size, 0);
+    unsubscribe();
+  }
+});
+
+test("SSR omite a campanha e o snapshot de visibilidade só muda no encerramento", () => {
+  const v = visitor(end - 2000);
+  const stop = v.api.blackFridayVisibility.subscribe(() => {});
+  const active = v.api.blackFridayVisibility.getSnapshot();
+  assert.equal(active, true);
+  v.tick(end - 1000);
+  assert.equal(v.api.blackFridayVisibility.getSnapshot(), active);
+  assert.equal(v.api.blackFridayVisibility.getServerSnapshot(), false);
+  v.tick(end);
+  assert.equal(v.api.blackFridayVisibility.getSnapshot(), false);
+  stop();
+});
+
 test("Desmontagem e remontagem, inclusive Strict Mode, limpam o intervalo", () => {
   const v = visitor(start);
   const stop = v.api.blackFridayClock.subscribe(() => {});
