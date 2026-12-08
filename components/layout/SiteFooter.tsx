@@ -20,7 +20,7 @@ export function SiteFooter() {
           <a href="#como-funciona">Como funciona</a>
           <a href="#app">O app</a>
           <a href="#recursos">Recursos</a>
-          <a href="#seguranca">Privacidade</a>
+          <a href="#recursos">Privacidade</a>
           <a href="#perguntas">Dúvidas</a>
           <a href="#demonstracao">Agendar demonstração</a>
         </nav>

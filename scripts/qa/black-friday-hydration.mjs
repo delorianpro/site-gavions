@@ -57,7 +57,7 @@ let failed;
 try {
   for (const width of [1920, 1366, 1100, 1099, 390, 320]) {
     const serverPage = await h.createPage(`ssr-${width}`, {
-      width, height: 1000, reduced: true, readOnly: true, jsDisabled: true,
+      width, height: 1000, mobile: width <= 640, reduced: true, readOnly: true, jsDisabled: true,
     });
     results.push({width, name:"ssr-without-campaign", state:await assertAbsent(serverPage)});
     await h.screenshot(serverPage, `expired-no-js-${width}.png`);
@@ -70,7 +70,7 @@ try {
       ["current", Date.now(), null, null],
     ]) {
       const session = await h.createPage(`hydration-${width}-${name}`, {
-        width, height: 1000, reduced: true, readOnly: true, freezeSimulation: true,
+        width, height: 1000, mobile: width <= 640, reduced: true, readOnly: true, freezeSimulation: true,
         // Apenas o navegador de teste muda de horário; não há flags na aplicação.
         extraInit: `
           window.__campaignNow = ${now}; Date.now = () => window.__campaignNow;

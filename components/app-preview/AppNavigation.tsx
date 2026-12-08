@@ -1,14 +1,36 @@
+"use client";
+
 import { Icon } from "@/components/icons/Icon";
+import { useAppTourNavigation, type AppTourStepId } from "./AppTourNavigation";
 import styles from "./AppChrome.module.css";
 
+const items = [
+  { id: "inicio", label: "Início", icon: "home" },
+  { id: "cameras", label: "Câmeras", icon: "video" },
+  { id: "alertas", label: "Alertas", icon: "bell" },
+  { id: "protecao", label: "Proteção", icon: "shield" },
+  { id: "conta", label: "Conta", icon: "account" },
+] as const;
+
 export function AppNavigation({ active }: { active: 0 | 1 | 2 | 3 | 4 }) {
+  const tour = useAppTourNavigation();
+
   return (
-    <nav className={styles.appNav}>
-      <span className={active === 0 ? styles.on : undefined}><Icon name="home" />Início</span>
-      <span className={active === 1 ? styles.on : undefined}><Icon name="video" />Câmeras</span>
-      <span className={active === 2 ? styles.on : undefined}><Icon name="bell" />Alertas</span>
-      <span className={active === 3 ? styles.on : undefined}><Icon name="shield" />Proteção</span>
-      <span className={active === 4 ? styles.on : undefined}><Icon name="account" />Conta</span>
+    <nav className={styles.appNav} aria-label="Navegação do aplicativo demonstrativo">
+      {items.map((item, index) => {
+        const selected = tour ? tour.activeId === item.id : active === index;
+        return tour && item.id !== "conta" ? (
+          <button key={item.id} type="button" className={selected ? styles.on : undefined}
+            aria-current={selected ? "page" : undefined} data-app-navigation={item.id}
+            onClick={() => tour.navigate(item.id as AppTourStepId)}>
+            <Icon name={item.icon} />{item.label}
+          </button>
+        ) : (
+          <span key={item.id} className={selected ? styles.on : undefined}>
+            <Icon name={item.icon} />{item.label}
+          </span>
+        );
+      })}
     </nav>
   );
 }
