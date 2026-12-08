@@ -13,12 +13,12 @@ function subscribeToScroll(onChange: () => void) {
   return () => window.removeEventListener("scroll", onChange);
 }
 
-export function BackToTop({ className }: { className?: string }) {
+export function BackToTop({ className, suppressed = false }: { className?: string; suppressed?: boolean }) {
   const positionRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const pastTop = useSyncExternalStore(subscribeToScroll, getScrollSnapshot, getServerSnapshot);
   const [clear, setClear] = useState(false);
-  const visible = pastTop && clear;
+  const visible = pastTop && clear && !suppressed;
 
   useEffect(() => {
     const position = positionRef.current;

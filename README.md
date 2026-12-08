@@ -79,7 +79,7 @@ Nenhum formulário foi enviado e nenhum aplicativo de e-mail foi aberto.
 
 - `app/page.tsx`: composição do cabeçalho, das seções e do rodapé.
 - `components/layout/`: cabeçalho, rodapé e apresentação dos CTAs flutuantes.
-- `components/sections/`: as 15 seções e seus módulos de estilos próprios.
+- `components/sections/`: as 14 seções e seus módulos de estilos próprios.
 - `components/app-preview/`: moldura, cabeçalhos, navegação, cenas e telas do app.
 - `components/icons/`: símbolos SVG únicos e ícones tipados que os referenciam.
 - `components/ui/`: botões, cartões, títulos de seção, imagens da marca e estilos

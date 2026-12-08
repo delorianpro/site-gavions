@@ -20,7 +20,7 @@
   .heroIn { grid-template-columns: 1.08fr .92fr; gap: 40px; }
   .heroVisual { justify-self: end; margin-right: 40px; }
   /* Folga fluida para a campanha, mantendo o breakpoint original da ilustração. */
-  .heroVisual [data-phone] { translate: clamp(-96px, max(calc(50vw - 816px), calc(3000px - 300vw)), 0px) 0; }
+  .hero:has([data-black-friday="desktop"]) .heroVisual [data-phone] { translate: clamp(-96px, max(calc(50vw - 816px), calc(3000px - 300vw)), 0px) 0; }
 }
 @media (max-width: 520px) { .ctaRow [data-button] { width: 100%; } }
 /* notificação e chips flutuantes do hero */
@@ -43,10 +43,16 @@
 @media (min-width: 1181px) and (max-width: 1280px) { .f2 { right: -60px; } }
 @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @media (max-width: 640px) {
-  .heroVisual { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0; }
-  .heroVisual [data-phone] { flex: 0 0 auto; margin-bottom: 12px; }
-  .heroVisual::before { content: ""; order: 1; flex-basis: 100%; height: 0; }
-  .float { position: static; order: 2; font-size: .8rem; padding: 8px 12px 8px 8px; animation: none; }
+  .hero { padding-top: 84px; }
+  .heroIn { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; }
+  /* Reordena as mesmas instâncias sem afetar as duas colunas do desktop. */
+  .heroCopy, .heroVisual { display: contents; }
+  .heroCopy > p { width: 100%; justify-content: center; text-align: center; margin-bottom: 0; }
+  .heroCopy h1 { width: 100%; font-size: clamp(1.875rem, 1.25rem + 3vw, 2.45rem); line-height: 1.06; text-align: center; margin-bottom: 0; }
+  .heroVisual [data-phone] { order: 1; flex: 0 0 auto; margin: 4px 0 8px; }
+  .ctaRow { order: 2; width: 100%; flex-direction: column; margin-top: 0; }
+  .trust { order: 3; width: 100%; margin-top: 8px; margin-bottom: 4px; }
+  .float { position: static; order: 4; font-size: .8rem; padding: 8px 12px 8px 8px; animation: none; }
   .float small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .push, .float { animation: none; } }

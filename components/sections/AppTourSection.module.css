@@ -1,14 +1,96 @@
-.tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px; margin: 0 auto 40px; width: fit-content; max-width: 100%; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); scrollbar-width: none; }
+.scrollTour { --tour-header-height: 68px; position: relative; overflow-anchor: none; }
+.stickyStage { padding-bottom: 16px; }
+.scrollTour[data-scrollytelling="true"] .stickyStage { position: sticky; top: var(--tour-header-height); }
+.tabsBar { position: sticky; top: var(--tour-header-height); z-index: 10; padding: 12px 0 20px; background: var(--bg-alt); }
+.tabs { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 4px; margin: 0 auto; width: fit-content; max-width: 100%; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-.tabs [role="tab"] { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; min-height: 44px; border: 0; border-radius: 14px; background: transparent; color: var(--muted); font-weight: 650; font-size: .92rem; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
-.tabs [role="tab"]:hover { color: var(--text); }
-.tabs [aria-selected="true"] { background: var(--bright); color: var(--bright-ink); }
-.tour { display: grid; gap: 40px; align-items: center; justify-items: center; }
-.tour[hidden] { display: none; }
-.tourCopy { max-width: 520px; }
+.tabs [data-tour-tab] { display: inline-flex; flex: none; align-items: center; gap: 8px; padding: 10px 16px; min-height: 44px; border: 0; border-radius: 14px; background: transparent; color: var(--muted); font-weight: 650; font-size: .92rem; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
+.tabs [data-tour-tab]:hover { color: var(--text); }
+.tabs :is([aria-selected="true"], [aria-current="step"]) { background: var(--bright); color: var(--bright-ink); }
+.tabs [data-tour-tab]:focus-visible { outline-offset: -3px; }
+.tour { display: grid; gap: 24px; align-items: center; justify-items: center; }
+.copyStack { display: grid; min-width: 0; width: 100%; max-width: 520px; }
+.tourCopy { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+.tourCopy[data-active="true"] { visibility: visible; animation: screenIn .2s ease; }
 .tourCopy h3 { font-size: clamp(1.4rem, 1.1rem + 1.1vw, 1.9rem); line-height: 1.15; letter-spacing: -.025em; font-weight: 800; }
-.tourCopy > p { color: var(--muted); margin: 14px 0 20px; font-size: 1.04rem; }
-.tour [data-phone] { animation: rise .45s cubic-bezier(.2, .8, .2, 1); }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@media (min-width: 900px) { .tour { grid-template-columns: 1fr 1fr; gap: 64px; } .tourCopy { justify-self: end; } .tour [data-phone] { justify-self: start; } }
+.copyBody > p { color: var(--muted); margin: 14px 0 20px; font-size: 1.04rem; }
+.phoneSlot { grid-row: 1; }
+.phoneSlot [data-phone] { --pw: clamp(240px, calc((100svh - 220px) / 2.1), 300px); }
+.screen { position: absolute; inset: 0; }
+.screen:not([hidden]) { animation: screenIn .2s ease; }
+@keyframes screenIn { from { opacity: .5; } to { opacity: 1; } }
+@media (min-width: 700px) {
+  /* Move only the presentation: keep the sticky track and all step boundaries stable. */
+  .scrollTour[data-immersive="true"] .stageMotion { transform: translateY(calc(-1 * var(--tour-header-height))); }
+  .tour { grid-template-columns: 1fr 1fr; gap: 40px; }
+  .copyStack { justify-self: end; }
+  .phoneSlot { grid-column: 2; justify-self: start; }
+}
+@media (min-width: 900px) { .tour { gap: 64px; } }
+@media (min-width: 700px) and (max-width: 899px) { .phoneSlot [data-phone] { --pw: 260px; } }
+/* Mobile controls are absent from the desktop layout. */
+.mobileSummary, .expandButton, .tourStatus { display: none; }
+@media (max-width: 699px) {
+  .scrollTour {
+    --tour-safe-top: env(safe-area-inset-top, 0px);
+    --tour-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --tour-menu-height: 106px;
+    --tour-safe-inline: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --tour-phone-width: min(calc(100vw - 2 * max(3vw, var(--tour-safe-inline))), calc((100svh - var(--tour-menu-height) - var(--tour-safe-bottom) - 8px) / 2.1));
+    --tour-app-nav-height: calc(44px + var(--tour-phone-width) * .115);
+    display: flow-root;
+  }
+  /* svh stays constant as browser bars open/close. Native gestures never pan
+     the canvas or rebase document scroll; copy has no part in scene geometry. */
+  .stickyStage { position: sticky; top: 0; height: 100svh; padding: 0 0 var(--tour-safe-bottom); }
+  .stageMotion { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .tabsBar { position: relative; top: auto; padding: calc(6px + var(--tour-safe-top)) max(0px, calc(var(--tour-safe-inline) - var(--gutter))) 0; }
+  .tabs { display: flex; gap: 2px; width: 100%; border-radius: 16px; }
+  .tabs [data-tour-tab] { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px; padding: 6px 1px; font-size: .75rem; line-height: 1.15; white-space: normal; text-align: center; border-radius: 11px; }
+  .tabs [data-tour-tab][aria-selected="true"] { color: var(--bright-ink); }
+  .tabs [data-tour-tab] > [data-icon] { font-size: 18px; flex: none; }
+  .tabs [data-tour-tab] > span { display: flex; align-items: center; justify-content: center; min-height: 2.3em; }
+  .tourStatus { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 26px; }
+  .exploreHint { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .75rem; opacity: 0; transition: opacity 300ms; }
+  .exploreHint[data-visible="true"] { opacity: 1; }
+  .exploreHint > span { display: inline-block; animation: exploreScroll 1.6s ease-in-out infinite; }
+  .stepProgress { display: flex; gap: 4px; }
+  .stepProgress > span { width: 14px; height: 3px; border-radius: 3px; background: var(--line-2); transition: background 300ms; }
+  .stepProgress > [data-current="true"] { background: var(--bright); }
+  .readingViewport { position: relative; min-height: 0; margin-inline: calc(-1 * var(--gutter)); overflow: clip; }
+  .tour { position: relative; display: grid; height: 100%; gap: 0; align-items: center; }
+  .phoneSlot { grid-area: 1 / 1; width: var(--tour-phone-width); max-width: none; }
+  .phoneSlot [data-phone] { --pw: var(--tour-phone-width); }
+  .screen { display: block; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 320ms ease, visibility 320ms; }
+  .screen:not([hidden]) { animation: none; }
+  .screen[data-screen-active="true"] { opacity: 1; visibility: visible; pointer-events: auto; }
+  .copyStack {
+    position: absolute; z-index: 6; left: 0; right: 0;
+    bottom: calc((100% - var(--tour-phone-width) * 2.1) / 2 + var(--tour-app-nav-height));
+    width: 100%; max-width: none;
+    padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    pointer-events: none;
+  }
+  .copyStack::before { content: ""; position: absolute; inset: -32px 0 -4px; background: linear-gradient(to bottom, transparent, color-mix(in oklch, var(--bg-alt) 96%, transparent) 30px, var(--bg-alt) 100%); pointer-events: none; }
+  .tourCopy { position: relative; opacity: 0; pointer-events: none; transition: opacity 300ms ease, visibility 300ms; }
+  .tourCopy[data-active="true"] { opacity: 1; pointer-events: auto; animation: none; }
+  .mobileSummary { display: block; color: var(--text); font-size: 1rem; line-height: 1.4; font-weight: 650; text-wrap: pretty; max-height: 4.2em; overflow: hidden; transition: max-height 300ms ease, opacity 300ms ease; }
+  .detailsReveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 300ms ease, opacity 300ms ease; }
+  .detailsScroll { min-height: 0; max-height: calc(100svh - var(--tour-menu-height) - var(--tour-safe-bottom) - var(--tour-app-nav-height) - 88px); overflow: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+  .detailsReveal[data-expanded="true"] { grid-template-rows: 1fr; opacity: 1; }
+  .detailsReveal[data-expanded="true"] .detailsScroll { overflow-y: auto; }
+  .scrollTour[data-expanded="true"] .mobileSummary { max-height: 0; opacity: 0; }
+  .tourCopy h3 { font-size: 1.25rem; line-height: 1.2; }
+  .copyBody > p { font-size: 1rem; line-height: 1.5; margin: 12px 0 16px; }
+  .copyBody li { line-height: 1.5; }
+  .expandButton { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; width: 100%; padding: 6px 0 0; border: 0; background: transparent; color: var(--bright); font-size: .875rem; font-weight: 650; cursor: pointer; }
+  .expandButton svg { flex: none; transition: transform 300ms; }
+  .expandButton[aria-expanded="true"] svg { transform: rotate(180deg); }
+}
+@keyframes exploreScroll { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .tourCopy, .tabs [data-tour-tab], .screen, .detailsReveal, .expandButton svg, .exploreHint, .stepProgress > span, .mobileSummary { transition: none; }
+  .exploreHint > span { animation: none; }
+  .screen:not([hidden]), .tourCopy[data-active="true"] { animation: none; }
+}
 .tourNote { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 28px; opacity: .8; }

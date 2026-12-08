@@ -15,7 +15,11 @@ export function FeaturesSection() {
           <FeatureCard delay={0} icon="video" title="Ao vivo e histórico">Linha do tempo com os alertas marcados, zoom, tela cheia, áudio e captura de foto do que está na tela.</FeatureCard>
           <FeatureCard delay={70} icon="download" title="A prova no seu celular">Baixe o vídeo do alerta em MP4 ou escolha o trecho exato da gravação. Vai direto para a galeria.</FeatureCard>
           <FeatureCard delay={140} icon="layers" title="Vários imóveis, um login">Matriz, filiais e obras no mesmo app, com um painel que resume todos e mostra onde agir.</FeatureCard>
-          <FeatureCard delay={210} icon="users" title="Equipe com acesso controlado">Titular, administrador ou membro, imóvel por imóvel. Alguém saiu da empresa? O acesso cai na hora.</FeatureCard>
+          <FeatureCard delay={210} icon="users" title="Equipe com acesso controlado">Defina permissões individuais por imóvel e função. Cada pessoa acessa somente o que está autorizada a visualizar. Ao revogar uma permissão, o acesso é interrompido imediatamente.</FeatureCard>
+          <FeatureCard delay={0} icon="server" title="Gravação local">Os vídeos ficam no equipamento instalado na sua empresa, não numa nuvem de terceiros.</FeatureCard>
+          <FeatureCard delay={70} icon="router" title="Sem portas abertas">A central estabelece apenas conexões de saída, sem a necessidade de abrir portas no roteador.</FeatureCard>
+          <FeatureCard delay={140} icon="lock" title="Acesso criptografado">A comunicação com a central é protegida por criptografia.</FeatureCard>
+          <FeatureCard delay={210} icon="cloud-off" title="Continua sem internet">Se a conexão cair, gravação, detecção, sirene e refletores seguem funcionando no local.</FeatureCard>
         </div>
       </div>
     </section>

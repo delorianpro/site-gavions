@@ -1,4 +1,4 @@
-import { HeaderShell } from "./HeaderShell";
+import { HeaderShell, HeaderSkipLink } from "./HeaderShell";
 import { BlackFridayCampaign } from "./BlackFridayCampaign";
 import { BrandImage } from "@/components/ui/BrandImage";
 import { Button } from "@/components/ui/Button";
@@ -8,7 +8,7 @@ import shared from "@/components/ui/Primitives.module.css";
 export function SiteHeader() {
   return (
     <>
-      <a className={styles.skip} href="#conteudo">Pular para o conteúdo</a>
+      <HeaderSkipLink />
       <BlackFridayCampaign variant="mobile" />
       <HeaderShell>
         <div className={`${shared.wrap} ${styles.headerIn}`}>

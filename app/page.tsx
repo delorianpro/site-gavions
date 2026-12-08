@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { siteUrl } from "@/lib/site-config";
 import { homeStructuredData, serializeStructuredData } from "@/lib/structured-data";
 import { CtaVisibilityProvider } from "@/components/layout/CtaVisibilityProvider";
+import { AppTourImmersionProvider } from "@/components/layout/AppTourImmersionProvider";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { FactsSection } from "@/components/sections/FactsSection";
 import { ProblemSection } from "@/components/sections/ProblemSection";
@@ -10,7 +11,6 @@ import { DetectionSimulation } from "@/components/sections/DetectionSimulation";
 import { AppTourSection } from "@/components/sections/AppTourSection";
 import { FeaturesSection } from "@/components/sections/FeaturesSection";
 import { MonitoringSection } from "@/components/sections/MonitoringSection";
-import { SecuritySection } from "@/components/sections/SecuritySection";
 import { AudienceSection } from "@/components/sections/AudienceSection";
 import { ConnectivitySection } from "@/components/sections/ConnectivitySection";
 import { ComparisonSection } from "@/components/sections/ComparisonSection";
@@ -60,33 +60,34 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <CtaVisibilityProvider>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: serializeStructuredData(homeStructuredData),
-        }}
-      />
-      <SvgDefinitions />
-      <SiteHeader />
-      <main id="conteudo">
-        <HeroSection />
-        <FactsSection />
-        <ProblemSection />
-        <HowItWorksSection />
-        <DetectionSimulation />
-        <AppTourSection />
-        <FeaturesSection />
-        <MonitoringSection />
-        <SecuritySection />
-        <AudienceSection />
-        <ConnectivitySection />
-        <ComparisonSection />
-        <HiringSection />
-        <FaqSection />
-        <LeadSection />
-      </main>
-      <SiteFooter />
-      <FloatingActions />
+      <AppTourImmersionProvider>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeStructuredData(homeStructuredData),
+          }}
+        />
+        <SvgDefinitions />
+        <SiteHeader />
+        <main id="conteudo">
+          <HeroSection />
+          <FactsSection />
+          <ProblemSection />
+          <HowItWorksSection />
+          <DetectionSimulation />
+          <AppTourSection />
+          <FeaturesSection />
+          <MonitoringSection />
+          <AudienceSection />
+          <ConnectivitySection />
+          <ComparisonSection />
+          <HiringSection />
+          <FaqSection />
+          <LeadSection />
+        </main>
+        <SiteFooter />
+        <FloatingActions />
+      </AppTourImmersionProvider>
     </CtaVisibilityProvider>
   );
 }

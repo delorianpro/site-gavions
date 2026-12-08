@@ -25,7 +25,7 @@ try {
         await harness.screenshot(session, `viewport-${width}.png`);
         if (width === 1440) {
             const seo = await harness.evaluate(session, `({lang:document.documentElement.lang,title:document.title,titles:[...document.querySelectorAll('title')].map(e=>e.textContent),descriptions:[...document.querySelectorAll('meta[name="description"]')].map(e=>e.content),social:[...document.querySelectorAll('meta[property^="og:"],meta[name^="twitter:"]')].map(e=>({name:e.getAttribute('property')||e.name,content:e.content})),h1:document.querySelectorAll('h1').length,sections:document.querySelectorAll('main > section').length,canonical:[...document.querySelectorAll('link[rel=canonical]')].map(e=>e.getAttribute('href')),ids:[...document.querySelectorAll('[id]')].map(e=>e.id),missingAlt:[...document.images].some(e=>!e.hasAttribute('alt')),jsonld:[...document.querySelectorAll('script[type="application/ld+json"]')].map(e=>JSON.parse(e.textContent)),scripts:[...document.scripts].filter(e=>e.src&&!e.src.startsWith(location.origin+'/')).length})`);
-            check("Idioma e estrutura da landing page", seo.lang === "pt-BR" && seo.title.startsWith("Gavions") && seo.h1 === 1 && seo.sections === 15);
+            check("Idioma e estrutura da landing page", seo.lang === "pt-BR" && seo.title.startsWith("Gavions") && seo.h1 === 1 && seo.sections === 14);
             assertStructuredData(seo.jsonld);
             check("Grafo JSON-LD correto após hidratação", true);
             check("Canonical única da home no domínio oficial", seo.canonical.length === 1 && new URL(seo.canonical[0]).href === new URL("https://www.gavions.com/").href);

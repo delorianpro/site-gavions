@@ -14,3 +14,6 @@
 /* Emblema + nome ocupam o cabeçalho do celular: o botão vira "Agendar" (o leitor de tela ouve o texto inteiro). */
 @media (max-width: 519px) { .btnMore { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 @media (max-width: 380px) { .headerIn { gap: 12px; } .brand { gap: 8px; } .brandIcon { height: 32px; } .brandName { width: 104px; } .headerIn > [data-button] { padding-inline: 14px; font-size: .86rem; } }
+.siteHeader { transition: background .25s ease, border-color .25s ease, backdrop-filter .25s ease, opacity .25s ease-out, translate .25s ease-out, visibility 0s; }
+.siteHeader[data-app-tour-immersive] { opacity: 0; translate: 0 -100%; visibility: hidden; pointer-events: none; transition: background .25s ease, border-color .25s ease, backdrop-filter .25s ease, opacity .25s ease-out, translate .25s ease-out, visibility 0s linear .25s; }
+@media (prefers-reduced-motion: reduce) { .siteHeader, .siteHeader[data-app-tour-immersive] { transition: none; } }

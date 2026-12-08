@@ -60,8 +60,18 @@ node scripts/qa/seo.mjs
 node scripts/qa/back-to-top.mjs
 node scripts/qa/form.mjs
 node scripts/qa/interactions.mjs
+node scripts/qa/app-tour.mjs
+node scripts/qa/app-tour-mobile-scene.mjs
+node scripts/qa/app-tour-desktop-immersion.mjs
 node scripts/qa/page.mjs
 node scripts/qa/simulation.mjs
+node scripts/qa/occurrence.mjs
+node scripts/qa/simulation-layout.mjs
+node scripts/qa/simulation-copy.mjs
+node scripts/qa/simulation-sync.mjs
+node scripts/qa/simulation-phone.mjs
+node scripts/qa/simulation-media.mjs
+node scripts/qa/simulation-finish.mjs
 node scripts/qa/accessibility.mjs
 ```
 
@@ -92,25 +102,56 @@ a regressão da aplicação disponível em checkouts que não tenham o site anti
 | `form.mjs` | Cinco etapas, teclado, foco, persistência, composição, honeypot, duplicidade, desafio, falhas, alternativas, ausência de destino, estados responsivos e proteção sem JS/pré-hidratação |
 | `leads-api.mjs` | Handlers com fetch/relógio/ambiente fictícios: normalização, obrigatórios/opcionais, listas, consentimento, origem, token, limites e falhas do Supabase |
 | `client-secrets.mjs` | Procura valores e referências de credenciais no bundle público e HTML pré-renderizado, sem exibi-los |
-| `interactions.mjs` | Cabeçalho, abas, FAQ, reveals, CTA móvel, sequência/replay/limpeza da simulação e movimento reduzido |
+| `interactions.mjs` | Cabeçalho, abas, FAQ, reveals, CTA móvel, fallback sem JavaScript e regressão das interações gerais |
+| `app-tour.mjs` | Regressão do Scrollytelling em desktop, notebook e tablet: fixação, cinco etapas nos dois sentidos, histerese, controles, teclado, telas baixas e movimento reduzido |
+| `app-tour-mobile-scene.mjs` | Cena mobile nas sete resoluções de 320×568 a 430×932, incluindo 393×852: aparelho único e estável quadro a quadro, progressão nativa em ambos os sentidos sem correção de rolagem, resumo, expansão de todos os textos, rolagem interna sem troca de etapa, toques nos dois menus e seletor de imóveis, entrada/saída, Axe recolhido/expandido, recarga, resize entre mobile/desktop, teclado, wheel, impulso rápido, safe areas em retrato/paisagem e movimento reduzido. `QA_TOUR_RECORD=1` grava os ciclos em 320×568 e 390×844; `QA_TOUR_EDGE_ONLY=1` executa apenas os cenários de borda. |
+| `app-tour-desktop-immersion.mjs` | Regressão do header, posição do aparelho, menus e cinco etapas em dez resoluções desktop/tablet. `QA_TOUR_BASELINE_DIR` compara a geometria com uma referência anterior. |
 | `page.mjs` | Avisos/proporções das imagens em oito larguras, metadados, IDs, alt, reflow, ano e fallback sem JS |
 | `seo.mjs` | HTML HTTP inicial sem navegador, grafo JSON-LD, referências, URLs oficiais, omissão de abrangência ainda não visível, PNG do logotipo e serialização contra fechamento de script |
 | `back-to-top.mjs` | Limite de rolagem, teclado, colisão com CTA, retorno ao topo com movimento reduzido e fallback sem JavaScript/IntersectionObserver em desktop e mobile |
-| `simulation.mjs` | Contraste sobre fundos rasterizados reais, estados parciais/concluídos, replay, movimento reduzido e capturas |
+| `simulation.mjs` | Narrativa cinematográfica: quadros reais, rastreamento normalizado, corte seguro, textos/contraste rasterizado, desktop/mobile, pausa/retomada, busca/reinício, movimento reduzido e fallback sem requestVideoFrameCallback/IntersectionObserver/JavaScript |
+| `occurrence.mjs` | Fluxo WhatsApp → início em alerta → Últimos alertas → player; notificação nativa sem destino presumido; download MP4/captura PNG, velocidade, áudio, tela cheia, estados da sirene/refletores, enquadramento do celular e Axe em cinco larguras |
+| `simulation-layout.mjs` | Dimensões, controles e rolagem constantes nas 28 cenas em dez resoluções; notebooks de pouca altura, celulares em retrato/paisagem, interface completa sem recortes e ampliação manual do mesmo aplicativo |
+| `simulation-copy.mjs` | Título sozinho, frases progressivas, digitação determinística após busca/pausa, movimento reduzido, preservação do texto aprovado e prévias maiores sem recortar o aparelho |
+| `simulation-sync.mjs` | Quadros reais da sirene, ondas vermelhas e iluminação; intervalo entre ação e título; reprodução completa, pausa, retomada, buscas rápidas e retrocesso em desktop/mobile, com callbacks de vídeo e fallback |
+| `simulation-phone.mjs` | Composição centralizada em oito resoluções; preservação do tamanho do celular, mídia ampliada com texto abaixo; seis gestos vetoriais com ponta do dedo no botão, aproximação/toque/ondas/saída, sobreposição correta, pausa/retomada/busca/reinício e movimento reduzido. `QA_PHONE_BASELINE_DIR` permite comparar `geometry.json` anterior |
+| `simulation-media.mjs` | Mídia 16:9 ampliada em duas colunas, legenda reservada abaixo, dimensões do celular/player preservadas, ausência de deslocamento entre fases dos textos e composição sem mídia inalterada em dez resoluções. `QA_MEDIA_BASELINE_DIR` permite comparar `geometry.json` anterior |
+| `simulation-finish.mjs` | Notificação original e fotografia ampliadas com retorno, estabilidade em dez viewports, mesmos pixels no celular e na mídia lateral após busca/pausa, encerramento completo e persistente, acessibilidade, tela cheia, visibilidade e reprodução novamente. `QA_RUNTIME_ONLY=1` executa apenas os ensaios de movimento e navegação |
 | `accessibility.mjs` | Axe nos estados pendente e concluído; verificações inconclusivas continuam explícitas |
 | `visual.mjs` | Comparação da geometria das seções e das cinco telas ilustrativas com o original |
 
 `browser.mjs` centraliza CDP, isolamento, instrumentação e os mocks; `config.mjs`
 centraliza caminhos, origem local e configuração fictícia. Não são comandos de teste.
+
+Na referência anterior à reformulação mobile, a suíte
+`app-tour-desktop-immersion.mjs` já aponta falhas de suavidade na reentrada de
+janelas desktop de pouca altura e uma falha de expectativa do header ao reduzir
+para 1280×600. Esses cenários foram reproduzidos numa cópia do código anterior;
+o comportamento desktop foi preservado. A suíte `app-tour.mjs` aguarda o fim
+da transição existente de 250 ms antes de comparar a posição do aparelho.
+
+Os roteiros anteriores `app-tour-mobile.mjs`, `app-tour-transitions.mjs`,
+`app-tour-inputs.mjs` e `app-tour-immersion.mjs` registram o contrato mobile antigo:
+leitura vertical do aparelho e dos textos antes de avançar. São mantidos como
+referência histórica; a cena sobreposta passa a ser validada por
+`app-tour-mobile-scene.mjs`. As expectativas antigas de pan, offsets por texto,
+largura fixa de 300/268px e ausência de expansão não se aplicam à nova experiência.
+
+O harness aceita `mobile: true` para configurar a viewport mobile e habilitar
+eventos de toque antes de carregar a página. As gravações opcionais preservam
+frames do Chrome e seus timestamps em `scene-*/` (cena atual), `single-phone-*/` ou `cycle-*/` (roteiros anteriores), sem instalar codecs ou alterar
+a aplicação. Barras do navegador são simuladas por variações de altura;
+Safari e aparelhos físicos precisam de validação complementar.
 `structured-data.mjs` compartilha as asserções do grafo entre `seo.mjs` e
 `page.mjs`; este também verifica o JSON-LD após hidratação e com JavaScript desativado.
 `seo.mjs` requer somente a aplicação local e TypeScript já instalado; não exige navegador,
 não chama rotas de leads e não consulta serviços externos.
 
-A simulação usa temporizadores controlados apenas no navegador de QA para manter
-instantes equivalentes durante a amostragem. A regressão de interações também
-valida os intervalos reais, sem congelamento. Não existe flag ou lógica de teste
-na aplicação.
+A narrativa “Na prática” usa uma única linha do tempo em `lib/na-pratica/`.
+A suíte reproduz o ciclo real, inclusive o fallback sem requestVideoFrameCallback;
+não congela os relógios de reprodução. A instrumentação legada de temporizadores
+no harness permanece disponível para a referência original e outras suítes.
+Não existe flag ou lógica de teste na aplicação.
 
 O contraste é calculado em sRGB pela luminância relativa: uma captura sem glifos
 preserva o fundo real; amostras sólidas de cor herdam a composição/opacidade do

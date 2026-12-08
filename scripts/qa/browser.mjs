@@ -117,6 +117,7 @@ export async function openHarness(output) {
     const logs = { errors: [], console: [], httpErrors: [], blocked: [], requests: [] };
     const posts = [], heldScripts = [];
     const heldMocks = new Map();
+    const recordings = new Map();
     const origins = [baseUrl, originalOrigin].filter(Boolean);
     function send(method, params = {}, sessionId) {
         return new Promise((resolve, reject) => {
@@ -140,6 +141,14 @@ export async function openHarness(output) {
         }
         const label = labels.get(message.sessionId);
         try {
+            if (message.method === "Page.screencastFrame") {
+                const recording = recordings.get(message.sessionId);
+                if (recording && (!recording.length || message.params.metadata.timestamp - recording.at(-1).timestamp >= .18)) {
+                    recording.push({ data: message.params.data, timestamp: message.params.metadata.timestamp });
+                }
+                await send("Page.screencastFrameAck", { sessionId: message.params.sessionId }, message.sessionId);
+                return;
+            }
             if (message.method === "Fetch.requestPaused") {
                 const { request, requestId, resourceType } = message.params;
                 const fixture = fixtures.get(label);
@@ -196,7 +205,7 @@ export async function openHarness(output) {
             throw new Error(JSON.stringify(result.exceptionDetails));
         return result.result.value;
     }
-    async function createPage(label, { original = false, width = 1440, height = 1000, reduced = false, jsDisabled = false, noObserver = false, extraInit = "", config = fakeLeadConfig, mock, blockScripts = false, query = "", freezeSimulation = false, readOnly = false } = {}) {
+    async function createPage(label, { original = false, width = 1440, height = 1000, mobile = false, reduced = false, jsDisabled = false, noObserver = false, extraInit = "", config = fakeLeadConfig, mock, blockScripts = false, query = "", freezeSimulation = false, readOnly = false } = {}) {
         if (original && !originalOrigin)
             throw new Error("Comparação original requer QA_REFERENCE_DIR.");
         if (!original && !readOnly)
@@ -207,7 +216,8 @@ export async function openHarness(output) {
         for (const method of ["Page.enable", "Runtime.enable", "Network.enable"])
             await send(method, {}, sessionId);
         await send("Fetch.enable", { patterns: [{ urlPattern: "*", requestStage: "Request" }] }, sessionId);
-        await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
+        await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile }, sessionId);
+        if (mobile) await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 }, sessionId);
         await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }] }, sessionId);
         await send("Page.addScriptToEvaluateOnNewDocument", { source: preload({ extraInit, original, noObserver, freezeSimulation, readOnly }) }, sessionId);
         if (jsDisabled)
@@ -239,6 +249,22 @@ export async function openHarness(output) {
         const result = await send("Page.captureScreenshot", params, sessionId);
         await writeFile(path.join(output, name), Buffer.from(result.data, "base64"));
     }
+    async function record(sessionId, name) {
+        const frames = [];
+        recordings.set(sessionId, frames);
+        await send("Page.startScreencast", { format: "jpeg", quality: 80, maxWidth: 480, maxHeight: 1100, everyNthFrame: 1 }, sessionId);
+        return async () => {
+            await send("Page.stopScreencast", {}, sessionId);
+            recordings.delete(sessionId);
+            const directory = path.join(output, name);
+            await mkdir(directory, { recursive: true });
+            for (let i = 0; i < frames.length; i++) {
+                await writeFile(path.join(directory, `${String(i).padStart(4, "0")}.jpg`), Buffer.from(frames[i].data, "base64"));
+            }
+            await writeFile(path.join(directory, "timing.json"), JSON.stringify(frames.map((frame, index) => ({ file: `${String(index).padStart(4, "0")}.jpg`, timestamp: frame.timestamp })), null, 2));
+            return { directory, frames: frames.length };
+        };
+    }
     async function releaseMock(label) {
         const item = heldMocks.get(label);
         if (!item) throw new Error(`Mock pendente não encontrado: ${label}`);
@@ -255,7 +281,7 @@ export async function openHarness(output) {
             await new Promise(resolve => sourceServer.close(resolve));
         }
     }
-    return { send, evaluate, createPage, screenshot, stop, releaseMock, logs, posts, heldScripts, output, originalOrigin, nextOrigin: baseUrl };
+    return { send, evaluate, createPage, screenshot, record, stop, releaseMock, logs, posts, heldScripts, output, originalOrigin, nextOrigin: baseUrl };
 }
 function preload({ extraInit, original, noObserver, freezeSimulation, readOnly }) {
     return `

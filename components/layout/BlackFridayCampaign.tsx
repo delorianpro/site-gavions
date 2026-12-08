@@ -1,4 +1,8 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
 import { getImageProps } from "next/image";
+import { blackFridayVisibility } from "@/lib/black-friday";
 import { BlackFridayCountdown } from "./BlackFridayCountdown";
 import styles from "./BlackFridayCampaign.module.css";
 
@@ -20,6 +24,9 @@ function CampaignOffer() {
 }
 
 export function BlackFridayCampaign({ variant }: { variant: "desktop" | "mobile" }) {
+  const visible = useSyncExternalStore(blackFridayVisibility.subscribe, blackFridayVisibility.getSnapshot, blackFridayVisibility.getServerSnapshot);
+  if (!visible) return null;
+
   return (
     <aside
       className={variant === "desktop" ? styles.desktop : styles.mobile}

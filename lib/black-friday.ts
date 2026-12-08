@@ -80,3 +80,11 @@ const getSnapshot = () => remainingSeconds;
 const getServerSnapshot = () => null;
 
 export const blackFridayClock = { subscribe, getSnapshot, getServerSnapshot };
+
+// A campanha inteira só aparece após confirmar o prazo no navegador, inclusive com HTML em cache.
+// O snapshot booleano evita renderizar as artes novamente a cada segundo do contador.
+export const blackFridayVisibility = {
+  subscribe,
+  getSnapshot: () => remainingSeconds !== null && remainingSeconds > 0,
+  getServerSnapshot: () => false,
+};
