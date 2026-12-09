@@ -1,22 +1,46 @@
-.app { position: absolute; inset: 0; display: flex; flex-direction: column; font-size: 4.6cqw; line-height: 1.35; color: #fff; background: radial-gradient(120% 50% at 50% 0%, #0c230f, #060807 60%); }
-.app::before { content: "02:16"; display: block; height: 3.5em; padding: 1.15em 0 0 2em; font-size: .78em; font-weight: 700; flex: none; }
-.app [data-icon] { stroke-width: 2.1; }
-.appTop { padding: 0 .9em .55em; flex: none; }
-.appBrand { display: flex; align-items: center; justify-content: space-between; margin-bottom: .7em; }
-.appBrand img { height: 1.15em; width: auto; }
-.avatar { width: 2.1em; height: 2.1em; border-radius: 50%; display: grid; place-items: center; font-size: .72em; font-weight: 700; background: oklch(86% .2 142 / .18); color: var(--bright); }
-.appSelector { display: flex; gap: .5em; }
+/* App-only tokens from the local HA client theme (themes/delorian.yaml),
+   vg_kiosk.css and vg_ui.js. They never inherit the landing page's lime palette. */
+.app {
+  --app-bg: #040915; --app-surface: #0b1120; --app-elevated: #152033;
+  --app-text: #f1f5f9; --app-muted: #9aa4b7; --app-line: #ffffff14;
+  --app-blue: oklch(70% .15 252); --app-green: oklch(73% .19 150);
+  --app-amber: oklch(78% .16 75); --app-red: oklch(62% .23 25);
+  --bright: var(--app-blue); --bright-ink: #041020;
+  --ok: var(--app-green); --warn: var(--app-amber); --danger: var(--app-red);
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  container-type: size;
+  font-family: var(--font-inter), Inter, Arial, sans-serif;
+  font-size: 4.5cqw; line-height: 1.3; font-variant-numeric: tabular-nums;
+  color: var(--app-text); background: var(--app-bg);
+}
+.app [data-icon] { stroke-width: 1.8; }
+.appTop { padding: 0 .8em .65em; flex: none; }
+.statusBar { height: 3.6em; padding: 1.1em 1em 0; display: flex; align-items: flex-start; justify-content: space-between; font-size: .67em; font-weight: 600; }
+.statusIcons { display: flex; align-items: center; gap: .2em; font-size: .85em; }
+.statusIcons [data-icon] { width: 1.2em; height: 1.2em; }
+.battery { width: 1.8em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.appBrand { display: flex; align-items: center; justify-content: space-between; margin: .35em .1em .65em; }
+.brandLockup { display: flex; align-items: center; gap: .15em; }
+.brandLockup > [data-icon] { width: .9em; height: .9em; color: var(--app-blue); }
+.appBrand img { height: 1.45em; width: auto; }
+.avatar { width: 2.5em; height: 2.5em; border-radius: 50%; display: grid; place-items: center; font-size: .7em; font-weight: 700; background: linear-gradient(135deg, #168ddd, #359ffa); color: white; }
+.appSelector { display: flex; align-items: center; gap: .55em; }
 .appSelector button { font-family: inherit; line-height: inherit; cursor: pointer; }
-.mapBtn { width: 2.75em; height: 2.75em; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: oklch(86% .2 142 / .16); color: var(--bright); flex: none; }
-.mapBtn [data-icon] { font-size: 1.15em; }
-.mapBtn.back { background: transparent; color: #fff; }
-.prop { flex: 1; min-width: 0; height: 2.75em; display: flex; align-items: center; justify-content: space-between; padding: 0 .9em; border-radius: .95em; background: oklch(100% 0 0 / .05); border: 1px solid oklch(100% 0 0 / .1); font-weight: 650; font-size: .95em; }
-.prop [data-icon] { color: var(--muted); }
-.appBody { flex: 1; min-height: 0; overflow: hidden; padding: .3em .9em .6em; display: flex; flex-direction: column; gap: .55em; }
-.appNav { flex: none; display: flex; justify-content: space-around; padding: .55em .3em 1.5em; border-top: 1px solid oklch(100% 0 0 / .08); background: oklch(15% .006 155 / .9); }
-.appNav > :is(span, button) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2em; font-size: .62em; color: oklch(72% .012 150); font-weight: 600; }
-.appNav button { flex: 1; min-width: 24px; min-height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.appNav button:hover { color: #fff; }
+.mapBtn { width: 2.5em; height: 2.5em; padding: 0; border: 1px solid var(--app-line); border-radius: 50%; display: grid; place-items: center; background: var(--app-elevated); color: #c0c8d5; flex: none; }
+.mapBtn [data-icon] { font-size: 1.1em; }
+.locationPin { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.mapBtn.back { color: var(--app-blue); }
+.prop { flex: 1; min-width: 0; height: 2.85em; display: flex; align-items: center; justify-content: space-between; padding: 0 1em; border-radius: 2em; background: linear-gradient(135deg, #141d2b, #0e1623); border: 1px solid var(--app-line); font-weight: 650; font-size: .88em; }
+.prop [data-icon] { color: var(--app-muted); }
+.appBody { flex: 1; min-height: 0; overflow: hidden; padding: .1em .8em .5em; display: flex; flex-direction: column; gap: .6em; }
+.appNav { flex: none; display: flex; justify-content: space-around; padding: .3em .25em .55em; border-top: 1px solid var(--app-line); background: #050b16; }
+.appNav > :is(span, button) { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25em; font-size: .58em; color: var(--app-muted); font-weight: 600; text-transform: uppercase; }
+.appNav button { min-width: 24px; min-height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.appNav button:hover { color: white; }
 .appNav button:focus-visible { outline-offset: -2px; }
-.appNav [data-icon] { font-size: 1.95em; }
-.appNav .on { color: var(--bright); }
+.appNav [data-icon] { font-size: 2em; }
+.appNav .on { color: var(--app-blue); }
+.appNav > span:last-child [data-icon] { padding: .12em; border-radius: 50%; background: #10243d; color: var(--app-blue); }
+/* Only the simulated UI becomes denser in an already-small landscape phone.
+   The handset, section, overlay and 44px navigation targets keep their geometry. */
+@container (max-height: 300px) { .app .appBody { font-size: .78em; } }

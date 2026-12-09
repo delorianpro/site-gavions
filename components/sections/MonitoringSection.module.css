@@ -14,7 +14,9 @@
 .health span { color: var(--muted); font-size: .84rem; text-align: right; }
 .health em { font-style: normal; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px; border-radius: 6px; }
 .health em.ok { background: oklch(74% .19 150 / .14); color: var(--ok); }
-.incident { display: flex; gap: 12px; align-items: center; margin-top: 16px; padding: 12px; border-radius: 14px; background: oklch(79% .16 75 / .07); border: 1px solid oklch(79% .16 75 / .22); font-size: .9rem; }
-.incident small { display: block; color: var(--muted); font-size: .8rem; }
+.incident { display: flex; gap: 12px; align-items: center; margin-top: 16px; padding: 12px; border-radius: 14px; background: oklch(74% .19 150 / .07); border: 1px solid oklch(74% .19 150 / .22); font-size: .9rem; }
+.incidentIcon { background: oklch(74% .19 150 / .14); color: var(--ok); }
+.incident b { color: var(--text); letter-spacing: -.018em; }
+.incident small { display: block; color: var(--muted); font-size: .8rem; letter-spacing: -.032em; }
 @media (max-width: 420px) { .health li { grid-template-columns: 20px 1fr auto; } .health span { display: none; } }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }

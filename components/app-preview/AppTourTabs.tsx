@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useAppTourGestures } from "@/hooks/useAppTourGestures";
+import { useAppTourIndicator } from "@/hooks/useAppTourIndicator";
+import { useAppTourDesktopExpansion } from "@/hooks/useAppTourDesktopExpansion";
 import { track, type AppTabId } from "@/lib/analytics";
 import { AppTourNavigationContext, type AppTourStepId } from "./AppTourNavigation";
 import { PhoneFrame } from "./PhoneFrame";
@@ -34,16 +37,21 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
   const reader = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const indicator = useRef<HTMLDivElement>(null);
   const geometry = useRef<ScrollGeometry>({ enabled: false, start: 0, step: 1, travel: 0, height: 0 });
   const measured = useRef(false);
   const mobileProgress = useRef(0);
   const mobilePinned = useRef(false);
   const immersionTransition = useRef<Animation | null>(null);
   const pendingScroll = useRef<number | null>(null);
+  const pendingDesktopExpansion = useRef(false);
   const restoreFocus = useRef<string | null>(null);
   const reducedMotion = useReducedMotion();
   const mobileLayout = useMediaQuery("(max-width: 699px)");
   const immersion = useAppTourImmersionController();
+
+  useAppTourIndicator(active, reducedMotion, buttons, indicator);
+  const { beforeMove: expandDesktop, ensureExpanded } = useAppTourDesktopExpansion({ root, geometry, reducedMotion });
 
   useEffect(() => () => {
     immersion.setActive(false);
@@ -149,6 +157,11 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
         return;
       }
       syncImmersion();
+      if (mobile || !enabled) pendingDesktopExpansion.current = false;
+      if (pendingDesktopExpansion.current && window.scrollY >= start - 1 && window.scrollY <= start + travel + 1) {
+        pendingDesktopExpansion.current = false;
+        ensureExpanded();
+      }
       if (!enabled) return;
       if (pendingScroll.current !== null) {
         if (Math.abs(window.scrollY - pendingScroll.current) > 2) return;
@@ -205,7 +218,10 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
       const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
       const bottomSpace = cta && getComputedStyle(cta).display !== "none"
         ? cta.getBoundingClientRect().height + 16 : 24;
-      const enabled = height + headerHeight + bottomSpace + (previous.enabled ? 0 : 16) <= viewportHeight;
+      container.style.setProperty("--tour-bottom-space", `${bottomSpace}px`);
+      // Desktop immersion already releases the site header's space. Reserve
+      // only the scene and bottom clearance so short notebooks can use it too.
+      const enabled = height + bottomSpace + (previous.enabled ? 0 : 16) <= viewportHeight;
       const start = container.getBoundingClientRect().top + window.scrollY - headerHeight;
       const step = Math.max(560, Math.round(window.innerHeight * .85));
       const travel = panels.length * step;
@@ -241,6 +257,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
     function settle() {
       clearTimeout(settleTimer);
       pendingScroll.current = null;
+      pendingDesktopExpansion.current = false;
       syncFromScroll();
     }
     function onScroll() {
@@ -274,7 +291,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
       window.removeEventListener("resize", scheduleMeasure);
       window.visualViewport?.removeEventListener("resize", scheduleMeasure);
     };
-  }, [active, activate, panels.length, immersion, reducedMotion]);
+  }, [active, activate, panels.length, immersion, reducedMotion, ensureExpanded]);
 
   useEffect(() => {
     const button = buttons.current[active];
@@ -284,16 +301,33 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
       behavior: reducedMotion ? "instant" : "smooth" });
   }, [active, reducedMotion]);
 
-  function select(index: number, focus: boolean) {
-    const { enabled, start, step, mobile } = geometry.current;
+  useAppTourGestures({ root, geometry, active, count: panels.length,
+    beforeMove: (direction) => {
+      const inward = active + direction >= 0 && active + direction < panels.length;
+      if (!expandDesktop(inward)) return false;
+      // Pin the same step and settle the existing header immersion on entry.
+      select(active, false, true);
+      return true;
+    },
+    navigate: (index, focus) => select(index, focus, true) });
+
+  function select(index: number, focus: boolean, gesture = false) {
+    const { enabled, start, step, travel, mobile } = geometry.current;
+    pendingDesktopExpansion.current = !gesture && index !== active && enabled && !mobile;
+    // A menu can still be visible just outside the pin interval. Defer that
+    // request until smooth scrolling enters it, rather than expand then collapse.
+    if (pendingDesktopExpansion.current && window.scrollY >= start - 1 && window.scrollY <= start + travel + 1) {
+      pendingDesktopExpansion.current = false;
+      ensureExpanded();
+    }
     setExplored(true);
     activate(index);
     track("app_tab", { tab: `t-${panels[index].id}` as AppTabId });
     if (focus) buttons.current[index]?.focus({ preventScroll: true });
     if (enabled) {
       const target = start + (index + .5) * step;
-      pendingScroll.current = !mobile && Math.abs(window.scrollY - target) > 2 ? target : null;
-      window.scrollTo({ top: target, behavior: mobile || reducedMotion ? "instant" : "smooth" });
+      pendingScroll.current = !gesture && !mobile && Math.abs(window.scrollY - target) > 2 ? target : null;
+      window.scrollTo({ top: target, behavior: gesture || mobile || reducedMotion ? "instant" : "smooth" });
     } else if (root.current) {
       const headerHeight = document.querySelector("[data-header]")?.getBoundingClientRect().height ?? 0;
       const top = root.current.getBoundingClientRect().top;
@@ -321,8 +355,9 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
       <div ref={root} className={styles.scrollTour} data-app-tour="" data-active-step={panels[active].id} data-expanded={expanded}>
         <div ref={stage} className={styles.stickyStage}>
           <div ref={motion} className={styles.stageMotion}>
-            <div className={styles.tabsBar}>
-              <div className={styles.tabs} role="tablist" aria-label="Telas do app">
+            <div className={styles.tabsBar} data-tour-menu="">
+              <div className={styles.tabs} role="tablist" aria-label="Telas do app"
+                aria-describedby={mobileLayout ? "app-tour-hint" : undefined}>
                 {panels.map((panel, index) => (
                   <button key={panel.id} type="button" role="tab" data-tour-tab="" id={`t-${panel.id}`} aria-controls={`p-${panel.id}`}
                     aria-selected={active === index} tabIndex={active === index ? 0 : -1}
@@ -331,14 +366,19 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
                     {panel.icon}<span>{panel.label}</span>
                   </button>
                 ))}
+                <div ref={indicator} className={styles.activeIndicator} data-tour-indicator="" aria-hidden="true" inert hidden>
+                  <div className={styles.indicatorInk} data-tour-indicator-ink="">
+                    {panels.map((panel) => (
+                      <span key={panel.id} className={styles.indicatorLabel}>
+                        {panel.icon}<span>{panel.label}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
               <div className={styles.tourStatus}>
-                <span className={styles.exploreHint} data-visible={!explored && active === 0}>
+                <span id="app-tour-hint" data-visible={!explored && active === 0}>
                   Role para explorar o app <span aria-hidden="true">↓</span>
-                </span>
-                <span className={styles.stepProgress} role="progressbar" aria-label="Etapas do app"
-                  aria-valuemin={0} aria-valuemax={panels.length} aria-valuenow={active + 1}>
-                  {panels.map((panel, index) => <span key={panel.id} data-current={index === active} />)}
                 </span>
               </div>
             </div>
@@ -349,7 +389,10 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
                     <div key={panel.id} className={styles.tourCopy} role="tabpanel" id={`p-${panel.id}`}
                       aria-labelledby={`t-${panel.id}`} aria-hidden={active !== index} inert={active !== index}
                       data-active={active === index} tabIndex={active === index && !mobileLayout ? 0 : -1}>
-                      <p className={styles.mobileSummary}>{panel.summary}</p>
+                      <p className={styles.mobileSummary}>
+                        <span className={styles.cardIcon} aria-hidden="true">{panel.icon}</span>
+                        {panel.summary}
+                      </p>
                       <div className={styles.detailsReveal} data-expanded={expanded && active === index}>
                         <div className={styles.detailsScroll} id={`details-${panel.id}`} data-tour-details=""
                           inert={mobileLayout && !expanded} aria-hidden={mobileLayout && !expanded || undefined}
@@ -360,6 +403,11 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
                         </div>
                       </div>
                       <button className={styles.expandButton} type="button" aria-expanded={expanded && active === index}
+                        onPointerDown={(event) => { event.currentTarget.dataset.pressed = "true"; }}
+                        onPointerUp={(event) => { delete event.currentTarget.dataset.pressed; }}
+                        onPointerCancel={(event) => { delete event.currentTarget.dataset.pressed; }}
+                        onPointerLeave={(event) => { delete event.currentTarget.dataset.pressed; }}
+                        onLostPointerCapture={(event) => { delete event.currentTarget.dataset.pressed; }}
                         aria-controls={`details-${panel.id}`} onClick={() => setExpanded(!expanded)}>
                         {expanded && active === index ? "Mostrar menos" : "Conheça os recursos"}
                         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -367,7 +415,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
                     </div>
                   ))}
                 </div>
-                <div className={styles.phoneSlot} inert={mobileLayout && expanded}>
+                <div className={styles.phoneSlot} data-tour-phone-slot="" inert={mobileLayout && expanded}>
                   <PhoneFrame>
                     {panels.map((panel, index) => (
                       <div key={panel.id} className={styles.screen} data-tour-screen={panel.id} data-screen-active={active === index}

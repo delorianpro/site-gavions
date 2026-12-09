@@ -45,6 +45,9 @@ async function scroll(sid, top) {
     await h.evaluate(sid, `window.scrollTo({top:${top},behavior:'instant'})`);
     // The existing immersion wrapper settles in 250 ms; compare final geometry.
     await sleep(320);
+    // Under concurrent browser QA the entry frame can be scheduled later.
+    // Wait for the real animations instead of sampling a moving handset.
+    await waitUntil(() => h.evaluate(sid, `document.querySelector('[data-app-tour]').getAnimations({subtree:true}).every(animation => animation.playState !== 'running')`), 'tour animations settle');
 }
 async function clickStep(sid, id, selector = `#t-${id}`) {
     await h.evaluate(sid, `document.querySelector(${JSON.stringify(selector)}).click()`);
