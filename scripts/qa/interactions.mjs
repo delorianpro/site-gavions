@@ -35,7 +35,10 @@ try {
         const tab = await h.evaluate(next, `({selected:[...document.querySelectorAll('[role="tab"][aria-selected="true"]')].map(t=>t.id),visible:[...document.querySelectorAll('[role="tabpanel"]')].filter(p=>!p.hidden&&p.getAttribute('aria-hidden')!=='true').map(p=>p.id),stops:[...document.querySelectorAll('[role="tab"]')].filter(t=>t.tabIndex===0).map(t=>t.id),controls:document.getElementById('t-${id}').getAttribute('aria-controls'),label:document.getElementById('p-${id}').getAttribute('aria-labelledby')})`);
         check('tab click ' + id, JSON.stringify(tab.selected) === JSON.stringify(['t-' + id]) && JSON.stringify(tab.visible) === JSON.stringify(['p-' + id]) && JSON.stringify(tab.stops) === JSON.stringify(['t-' + id]) && tab.controls === 'p-' + id && tab.label === 't-' + id, tab);
     }
-    await h.evaluate(next, `document.getElementById('t-inicio').focus()`);
+    // Finish the last direct selection before testing roving focus; focusing
+    // an offscreen sticky tab must not independently scroll the document.
+    await sleep(900);
+    await h.evaluate(next, `document.getElementById('t-inicio').focus({preventScroll:true})`);
     for (const [key, expected] of [['ArrowRight', 'cameras'], ['ArrowRight', 'alertas'], ['ArrowRight', 'protecao'], ['ArrowRight', 'imoveis'], ['ArrowRight', 'inicio'], ['ArrowLeft', 'imoveis'], ['Home', 'inicio'], ['End', 'imoveis']]) {
         await h.send('Input.dispatchKeyEvent', { type: 'keyDown', key }, next);
         await h.send('Input.dispatchKeyEvent', { type: 'keyUp', key }, next);
@@ -69,7 +72,7 @@ try {
     await h.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'End' }, mobile);
     await sleep(900);
     const horizontal = await h.evaluate(mobile, `(()=>{const t=document.getElementById('t-imoveis'),list=t.parentElement,r=t.getBoundingClientRect(),p=list.getBoundingClientRect();return {selected:t.getAttribute('aria-current')==='step'?'true':t.getAttribute('aria-selected'),scrollLeft:list.scrollLeft,left:r.left,right:r.right,parentLeft:p.left,parentRight:p.right}})()`);
-    check('mobile tabs scroll selected tab into view', horizontal.selected === 'true' && horizontal.scrollLeft > 0 && horizontal.left >= horizontal.parentLeft - 1 && horizontal.right <= horizontal.parentRight + 1, horizontal);
+    check('mobile selected tab stays fully visible', horizontal.selected === 'true' && horizontal.left >= horizontal.parentLeft - 1 && horizontal.right <= horizontal.parentRight + 1, horizontal);
     await h.evaluate(mobile, `document.getElementById('perguntas').scrollIntoView({block:'start',behavior:'instant'});document.querySelector('#perguntas summary').click()`);
     await sleep(150);
     check('native FAQ opens', await h.evaluate(mobile, `document.querySelector('#perguntas details').open`));

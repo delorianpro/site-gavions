@@ -10,7 +10,7 @@ export function MonitoringSection() {
         <Reveal>
           <p className={shared.eyebrow}>Central Gavions</p>
           <h2>Você não fica sozinho com o sistema</h2>
-          <p className={shared.sub} data-description="">Câmera que para de gravar sem ninguém perceber é o ponto cego de quase todo sistema de segurança. Na Gavions, o equipamento se fiscaliza o tempo todo e nossa equipe acompanha.</p>
+          <p className={shared.sub} data-description="">Não espere precisar das suas câmeras para descobrir que elas pararam de funcionar. A Central Gavions monitora continuamente a integridade dos seus equipamentos.</p>
           <ul className={styles.rows}>
             <li><span className={shared.cic}><Icon name="activity" /></span><div>
                 <h3>Sinal de vida a cada 30 segundos</h3>
@@ -23,10 +23,6 @@ export function MonitoringSection() {
             <li><span className={shared.cic}><Icon name="drive" /></span><div>
                 <h3>Disco, temperatura, sirene e refletores</h3>
                 <p>Espaço acabando, superaquecimento ou a placa da sirene desconectada também entram na vigilância.</p>
-              </div></li>
-            <li><span className={shared.cic}><Icon name="bell" /></span><div>
-                <h3>Sem susto à toa</h3>
-                <p>Um reinício rápido se resolve sozinho. Nossa equipe é avisada em cerca de 1 minuto de falha; você, só se ela continuar.</p>
               </div></li>
           </ul>
         </Reveal>
@@ -56,8 +52,8 @@ export function MonitoringSection() {
               </em></li>
           </ul>
           <div className={styles.incident}>
-            <span className={`${shared.fic} ${shared.amber}`}><Icon name="alert" /></span>
-            <span><b>Doca · Cam 6 sem imagem</b><small>03:12 · equipe avisada · resolvido 03:19</small></span>
+            <span className={`${shared.fic} ${styles.incidentIcon}`}><Icon name="circle-check" /></span>
+            <span><b>Doca · Cam 6 restabelecida</b><small>03:12 · equipe avisada · resolvido às 03:19</small></span>
           </div>
         </Reveal>
       </div>

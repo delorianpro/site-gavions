@@ -61,8 +61,15 @@ node scripts/qa/back-to-top.mjs
 node scripts/qa/form.mjs
 node scripts/qa/interactions.mjs
 node scripts/qa/app-tour.mjs
+node scripts/qa/app-tour-gestures.mjs
+node scripts/qa/app-tour-indicator.mjs
 node scripts/qa/app-tour-mobile-scene.mjs
+node scripts/qa/app-tour-mobile-card.mjs
 node scripts/qa/app-tour-desktop-immersion.mjs
+node scripts/qa/app-tour-expansion.mjs
+node scripts/qa/app-tour-expansion-inputs.mjs
+node scripts/qa/app-tour-expansion-demo.mjs
+node scripts/qa/app-tour-fidelity.mjs
 node scripts/qa/page.mjs
 node scripts/qa/simulation.mjs
 node scripts/qa/occurrence.mjs
@@ -104,8 +111,15 @@ a regressão da aplicação disponível em checkouts que não tenham o site anti
 | `client-secrets.mjs` | Procura valores e referências de credenciais no bundle público e HTML pré-renderizado, sem exibi-los |
 | `interactions.mjs` | Cabeçalho, abas, FAQ, reveals, CTA móvel, fallback sem JavaScript e regressão das interações gerais |
 | `app-tour.mjs` | Regressão do Scrollytelling em desktop, notebook e tablet: fixação, cinco etapas nos dois sentidos, histerese, controles, teclado, telas baixas e movimento reduzido |
-| `app-tour-mobile-scene.mjs` | Cena mobile nas sete resoluções de 320×568 a 430×932, incluindo 393×852: aparelho único e estável quadro a quadro, progressão nativa em ambos os sentidos sem correção de rolagem, resumo, expansão de todos os textos, rolagem interna sem troca de etapa, toques nos dois menus e seletor de imóveis, entrada/saída, Axe recolhido/expandido, recarga, resize entre mobile/desktop, teclado, wheel, impulso rápido, safe areas em retrato/paisagem e movimento reduzido. `QA_TOUR_RECORD=1` grava os ciclos em 320×568 e 390×844; `QA_TOUR_EDGE_ONLY=1` executa apenas os cenários de borda. |
+| `app-tour-gestures.mjs` | Uma etapa por gesto de mouse, sequência de touchpad, swipe curto/rápido e seta vertical, nas duas direções e em sete viewports desktop/mobile, incluindo paisagem. Testa caudas de inércia prolongadas, repetição de teclas, novo keyup/touchend, saída pelas duas extremidades, menus, Tab, leitores expandidos, formulários, End, fallback desktop baixo, movimento reduzido e Axe. |
+| `app-tour-indicator.mjs` | Indicador único e opaco, largura variável, alinhamento dos rótulos quadro a quadro, progressão, retorno, saltos e reversões rápidas em seis viewports. Captura 19 quadros a 60 Hz em desktop/mobile e usa `app-tour-indicator-pixels.mjs` para medir o contraste dos núcleos dos glifos de texto e ícones nos PNGs reais. Também valida resize, movimento reduzido, acessibilidade e fallback sem JS. `QA_MENU_BASELINE_DIR` compara medidas com um `report.json` anterior; `QA_MENU_BASELINE=1` registra uma referência antes de alterar o código; `QA_MENU_EDGE_ONLY=1` executa apenas os cenários de borda. |
+| `app-tour-mobile-scene.mjs` | Cena mobile nas sete resoluções de 320×568 a 430×932, incluindo 393×852: aparelho único e estável quadro a quadro, uma etapa por gesto nos dois sentidos, resumo, expansão de todos os textos, rolagem interna sem troca de etapa, toques nos dois menus e seletor de imóveis, entrada/saída, Axe recolhido/expandido, recarga, resize entre mobile/desktop, teclado, wheel, impulso rápido, safe areas em retrato/paisagem e movimento reduzido. `QA_TOUR_RECORD=1` grava os ciclos em 320×568 e 390×844; `QA_TOUR_EDGE_ONLY=1` executa apenas os cenários de borda. |
+| `app-tour-mobile-card.mjs` | Cartão flutuante dentro do aparelho em 320, 360, 375, 390, 414 e 430 px: cinco resumos, CTAs reais de expansão/recolhimento, leitura interna de todo o conteúdo, ancoragem quadro a quadro, nenhuma rolagem extra, seleções rápidas, Axe e movimento reduzido. Grava capturas de todas as etapas nos dois estados. `QA_CARD_BASELINE=1` registra a referência; `QA_CARD_BASELINE_DIR` compara telefone/trilha mobile e geometria/tipografia desktop em 15 estados. |
 | `app-tour-desktop-immersion.mjs` | Regressão do header, posição do aparelho, menus e cinco etapas em dez resoluções desktop/tablet. `QA_TOUR_BASELINE_DIR` compara a geometria com uma referência anterior. |
+| `app-tour-expansion.mjs` | Expansão desktop sem troca de etapa, cauda longa de inércia, navegação e saída nos dois sentidos, reentrada durante o recolhimento, resize e movimento reduzido em dez viewports. Compara 80 estados mobile (cinco etapas, cartão aberto/fechado, oito viewports) com capturas anteriores, exigindo geometria idêntica. |
+| `app-tour-expansion-demo.mjs` | Captura quadros reais da animação nativa a cada 43 ms e gera `demo.html` independente, com reprodução, pausa e controle de posição. Não altera a aplicação. |
+| `app-tour-expansion-inputs.mjs` | Regressões dos acionamentos desktop: cliques compactos/expandidos, teclas verticais/horizontais/Home/End, abas sob wheel, entradas contínuas nos dois sentidos sem pausa artificial, caudas de inércia, mistura de entradas, dois ciclos completos por dispositivo, reversão durante recolhimento, limites visíveis, controles excluídos, cinco viewports e movimento reduzido. Mede dimensões reais e animações por quadro, grava `report.json`, `traces.json` e `evidence.html`. Executar em desenvolvimento e produção. |
+| `app-tour-fidelity.mjs` | Capturas completas e individuais das cinco interfaces em sete resoluções, de 1440×900 a 568×320. Verifica paleta isolada do app, mídias locais carregadas, ausência de ilustrações nas câmeras, cortes internos, identidade fictícia, sincronia e Axe em cada tela. `QA_FIDELITY_BASELINE_DIR` compara `report.json` anterior: mockup, menu, trilha, títulos, tópicos e tipografia aprovados devem permanecer iguais. |
 | `page.mjs` | Avisos/proporções das imagens em oito larguras, metadados, IDs, alt, reflow, ano e fallback sem JS |
 | `seo.mjs` | HTML HTTP inicial sem navegador, grafo JSON-LD, referências, URLs oficiais, omissão de abrangência ainda não visível, PNG do logotipo e serialização contra fechamento de script |
 | `back-to-top.mjs` | Limite de rolagem, teclado, colisão com CTA, retorno ao topo com movimento reduzido e fallback sem JavaScript/IntersectionObserver em desktop e mobile |
@@ -137,6 +151,76 @@ referência histórica; a cena sobreposta passa a ser validada por
 `app-tour-mobile-scene.mjs`. As expectativas antigas de pan, offsets por texto,
 largura fixa de 300/268px e ausência de expansão não se aplicam à nova experiência.
 
+O controle atual de gestos mantém a trilha existente e posiciona cada transição
+no centro de uma etapa. Wheel agrupa os eventos até 200 ms de silêncio, com
+proteção mínima de 320 ms entre transições; cada toque tem seu próprio ciclo,
+e as setas aguardam keyup para aceitar outro pressionamento da mesma tecla.
+Leitores internos, controles e o fallback desktop de pouca altura continuam
+com rolagem nativa. A saída na primeira/última etapa descarta o restante da
+trilha artificial e libera o mesmo gesto para a página.
+
+No desktop, o primeiro gesto intencional para dentro da apresentação expande
+o mesmo aparelho durante 430 ms, sem trocar a etapa. FLIP com Web Animations
+interpola uma transformação uniforme do slot existente, sem dependências,
+clones ou mudança na geometria da trilha. A expansão respeita a altura abaixo
+do menu e a largura da coluna direita; o texto mantém sua posição.
+O estágio desktop reserva desde o início a altura necessária para conter o
+aparelho ampliado, sem deslocar a composição compacta. Isso contém o aparelho
+na própria seção também durante o recolhimento e a rolagem de saída.
+Novos gestos durante a animação e a cauda de inércia não avançam etapas. A saída
+recolhe o aparelho sem prender a página; o wheel desktop carrega seu delta
+através do fim da trilha, pois Chromium pode descartá-lo após um scroll
+programático no mesmo evento. Mobile conserva os caminhos anteriores.
+
+A altura do header, oculto na apresentação desktop, não reduz o espaço útil
+da cena fixada. Se o aparelho compacto e os textos não couberem, conserva-se
+o fallback de rolagem natural e os menus; não se força uma ampliação com corte.
+`prefers-reduced-motion` aplica os estados instantaneamente. Cliques continuam
+selecionando diretamente qualquer etapa, antes ou depois da expansão.
+
+Para registrar a referência **antes** de editar e compará-la depois:
+
+```bash
+QA_EXPANSION_BASELINE=1 QA_OUTPUT_DIR=/tmp/gavions-before node scripts/qa/app-tour-expansion.mjs
+QA_EXPANSION_BASELINE_DIR=/tmp/gavions-before/app-tour-expansion QA_OUTPUT_DIR=/tmp/gavions-after node scripts/qa/app-tour-expansion.mjs
+```
+
+`QA_EXPANSION_DESKTOP_ONLY=1` seleciona somente desktop;
+`QA_EXPANSION_MOBILE_ONLY=1` seleciona somente a comparação mobile.
+As imagens usam tolerância máxima de 0,1% dos pixels acima de 16 níveis por
+canal, com diferença média por canal de até 0,05/255, para a rasterização
+variável de SVGs e do compositor. As medidas de aparelho, cartão, menu e
+rolagem devem ser exatamente iguais; a tolerância não se aplica à geometria.
+A suíte de gestos existente prepara a expansão desktop antes de validar a
+navegação por etapas. `interactions.mjs` exige que a aba escolhida esteja
+inteiramente visível, inclusive quando todas as abas cabem sem scroll lateral;
+`occurrence.mjs` verifica a posição central da etapa na trilha mobile atual.
+
+No mobile, o texto aparece em um único cartão ancorado à base do aparelho,
+com largura e altura de leitura calculadas a partir do próprio mockup. Resumo,
+CTA e leitura interna preservam a posição do telefone e a trilha da seção.
+O cartão pode cobrir a navegação inferior ilustrativa: o menu superior da
+seção continua sendo a navegação principal por toque. O desktop conserva os
+dois menus e a composição anterior. A suíte do cartão salva as capturas e o
+relatório fora do projeto, como os demais testes.
+
+O menu mobile usa apenas o indicador deslizante, sem barras de paginação nem
+uma faixa vazia abaixo das abas. A instrução de rolagem permanece associada ao
+menu para leitores de tela. O espaço recuperado aumenta o aparelho de maneira
+constante, sem participar da expansão dos textos ou da troca de etapas. O
+cartão usa gradiente verde-escuro, acabamento luminoso discreto e CTA com
+divisória e feedback de toque em toda a linha; o ícone da etapa aparece apenas
+quando há espaço suficiente. A suíte verifica também o toque nas duas bordas
+do CTA e a estabilidade quadro a quadro em seleções rápidas.
+
+Execute `node scripts/qa/app-tour-gestures.mjs` contra o build de produção:
+o indicador flutuante do Next dev pode interceptar swipes no canto inferior
+de viewports baixas. `QA_TOUR_VIEWPORT=568x320` seleciona uma única resolução;
+`QA_TOUR_EDGE_ONLY=1` executa somente os cenários complementares. Eventos de
+touchpad e touchscreen são injetados pelo CDP; a sensação dos limiares,
+a inércia de hardware, Safari/iOS, Firefox e leitores de tela ainda exigem
+validação manual com dispositivos reais.
+
 O harness aceita `mobile: true` para configurar a viewport mobile e habilitar
 eventos de toque antes de carregar a página. As gravações opcionais preservam
 frames do Chrome e seus timestamps em `scene-*/` (cena atual), `single-phone-*/` ou `cycle-*/` (roteiros anteriores), sem instalar codecs ou alterar
@@ -146,6 +230,23 @@ Safari e aparelhos físicos precisam de validação complementar.
 `page.mjs`; este também verifica o JSON-LD após hidratação e com JavaScript desativado.
 `seo.mjs` requer somente a aplicação local e TypeScript já instalado; não exige navegador,
 não chama rotas de leads e não consulta serviços externos.
+
+As telas do tour usam tokens próprios em `AppChrome.module.css`, adaptados do
+tema e dos estilos locais do cliente Home Assistant (`themes/delorian.yaml`,
+`vg_kiosk.css`, `vg_ui.js` e `dashboards/delorian.yaml`). A marca exibida continua
+Gavions; nomes e números são fictícios, compartilhados em `tourDemo.ts`.
+`TourCameraStill` utiliza somente os WebP demonstrativos já presentes em
+`assets/na-pratica/derived`, sem copiar fotos ou dados de clientes da referência.
+As três imagens são carregadas antecipadamente e reaproveitadas pelo cache,
+evitando quadros vazios ao trocar de tela. Busca, filtros, slider e atalhos novos
+são somente visuais: os handlers e controles de navegação anteriores permanecem.
+A redução de densidade em alturas internas abaixo de 300 px pertence apenas ao
+conteúdo do app; não muda a seção, o mockup, o cartão mobile nem os alvos de 44 px.
+`page.mjs` aceita enquadramento de imagem com `object-fit: cover/contain` (sem
+distorção dos pixels) e continua exigindo dimensões intrínsecas corretas.
+`app-tour.mjs` aguarda o término real das animações antes de comparar a
+geometria: em execuções concorrentes, o frame de entrada pode começar depois
+do intervalo fixo inicial. Nenhuma duração de animação da aplicação é alterada.
 
 A narrativa “Na prática” usa uma única linha do tempo em `lib/na-pratica/`.
 A suíte reproduz o ciclo real, inclusive o fallback sem requestVideoFrameCallback;

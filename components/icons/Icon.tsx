@@ -19,6 +19,7 @@ export type IconName =
   | "eye-off"
   | "video"
   | "check"
+  | "circle-check"
   | "x"
   | "chevron"
   | "chevron-r"

@@ -47,11 +47,14 @@ async function tap(sid,selector) {
 async function select(sid,id) { await tap(sid,'#t-'+id); check('menu tap '+id,synced(await state(sid),id)); }
 async function gesture(sid,distance,y) {
   const s=await state(sid);
-  const start = y ?? (distance > 0 ? s.height-110 : s.menu.bottom+40);
+  // Stage swipes start on the reader background; swipes inside expanded copy
+  // deliberately keep their original center coordinate and native scrolling.
+  const start = y ?? (distance > 0 ? Math.min(s.height-40,s.menu.bottom+Math.max(170,Math.abs(distance)+30)) : s.menu.bottom+30);
+  const x = y === undefined ? s.root.left+6 : s.width/2;
   const travel = distance + Math.sign(distance)*16;
-  await h.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:s.width/2,y:start}]},sid);
+  await h.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:start}]},sid);
   for(let i=1;i<=10;i++) {
-    await h.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:s.width/2,y:start-travel*i/10}]},sid);
+    await h.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:start-travel*i/10}]},sid);
     await sleep(40);
   }
   await sleep(100);
@@ -80,11 +83,11 @@ try {
     check(name+' native entry with first screen and hidden header',synced(s,'inicio')&&s.headerHidden&&s.menu.top>=0&&s.phone.bottom<=height+1,s);
     check(name+' initial exploration hint',s.hint==='true');
     const phone=s.phone;
-    const expected=Math.min(width*.94,(height-s.menu.bottom-26-8)/2.1);
+    const expected=Math.min(width*.94,(height-s.menu.bottom-8)/2.1);
     check(name+' maximizes width within available height and keeps ratio',Math.abs(phone.width-expected)<2&&Math.abs(phone.height/phone.width-2.1)<.01,{phone,expected});
     check(name+' all five menu controls visible',await h.evaluate(sid,`[...document.querySelectorAll('[data-tour-tab]')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})`));
     const record = process.env.QA_TOUR_RECORD==='1' && [320,390].includes(width) ? await h.record(sid,'scene-'+name) : null;
-    // Instrument scrollTo only after setup: native gestures must never be rebased.
+    // Stage gestures move to one stable scroll coordinate; geometry stays native.
     await h.evaluate(sid,`window.__sceneScrollTo=window.scrollTo;window.__sceneScrollCalls=[];window.scrollTo=(...a)=>{window.__sceneScrollCalls.push(a);return window.__sceneScrollTo(...a)}`);
     await watch(sid);
     for(let i=1;i<5;i++) {
@@ -98,7 +101,7 @@ try {
       check(name+' native reverse '+ids[i],synced(s,ids[i])&&stable(phone,s.phone),s);
     }
     await finishWatch(sid,name+' native cycle',phone);
-    check(name+' no automatic scroll corrections',await h.evaluate(sid,'window.__sceneScrollCalls.length===0'));
+    check(name+' one scroll coordinate per intentional stage gesture',await h.evaluate(sid,"window.__sceneScrollCalls.length===8&&window.__sceneScrollCalls.every(a=>a[0].behavior==='instant')"));
     await h.evaluate(sid,'window.scrollTo=window.__sceneScrollTo');
     check(name+' hint stays dismissed after return',s.hint==='false');
     for(const id of ids) {
@@ -125,10 +128,11 @@ try {
     }
     await select(sid,'inicio');
     await h.screenshot(sid,name+'-collapsed.png');
-    // Real taps must reach the bottom app menu through the collapsed overlay.
+    // The floating card intentionally covers the handset's bottom controls;
+    // the section's top menu remains the primary touch navigation on mobile.
     for(const id of ['cameras','alertas','protecao','inicio']) {
-      await tap(sid,`[data-tour-screen]:not([hidden]) [data-app-navigation="${id}"]`);
-      check(name+' synchronized app-menu tap '+id,synced(await state(sid),id));
+      await tap(sid,`#t-${id}`);
+      check(name+' synchronized top-menu tap '+id,synced(await state(sid),id));
     }
     await tap(sid,'[data-tour-screen="inicio"] button[aria-label="Ver todos os imóveis"]');
     check(name+' property selector opens fifth stage',synced(await state(sid),'imoveis'));
@@ -192,14 +196,18 @@ try {
   await h.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,mobile:true,deviceScaleFactor:1},sid);
   await h.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:0,left:0,right:0}},sid);await sleep(300);
   await select(sid,'inicio');s=await state(sid);
-  // A fast native fling is allowed to continue into the surrounding page.
-  await h.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:195,y:740}]},sid);
+  // One fast swipe must consume its own momentum without skipping stages.
+  if(s.expanded) {
+    await tap(sid,'[role=tabpanel][data-active=true] button[aria-expanded]');
+    s=await state(sid);
+  }
+  await h.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:s.root.left+6,y:700}]},sid);
   for(let i=1;i<=6;i++){
-    await h.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:195,y:740-i*85}]},sid);await sleep(12);
+    await h.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:s.root.left+6,y:700-i*85}]},sid);await sleep(12);
   }
   await h.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]},sid);await sleep(900);
   let fling=await state(sid);
-  check('fast fling keeps native momentum and does not trap navigation',fling.y>s.y+s.step&&fling.samePhone&&!fling.overflow,fling);
+  check('fast fling advances exactly one screen and absorbs momentum',synced(fling,'cameras')&&Math.abs(fling.y-(fling.start+1.5*fling.step))<2&&fling.samePhone&&!fling.overflow,fling);
   const reduced=await h.createPage('reduced',{width:320,height:568,mobile:true,reduced:true,readOnly:true});
   await h.evaluate(reduced,'void(window.__scenePhone=document.querySelector("#app [data-phone]"))');
   s=await state(reduced);await jump(reduced,s.start+50);
