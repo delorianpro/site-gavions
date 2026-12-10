@@ -30,6 +30,7 @@
 .message { position: relative; width: 84cqw; margin: 2cqw 0 0 9cqw; background: #202c33; border-radius: 8px; box-shadow: 0 1px 2px #0005; }
 .message::before { content: ""; position: absolute; left: -7px; top: 0; border: 7px solid transparent; border-top-color: #202c33; }
 .messagePhotoSpace { aspect-ratio: 16 / 9; }
+.messageImage { display: block; width: 100%; height: auto; object-fit: contain; }
 .messageText { padding: 9px 10px 6px; font-size: max(14px, 4.25cqw); line-height: 1.5; }
 .messageText > strong { font-size: max(13px, 4cqw); white-space: nowrap; }
 .messageText p { margin-top: 10px; }
@@ -93,12 +94,17 @@
 .homeMetrics b { color: #f0f4fa; font-size: max(17px,5.3cqw); }
 .lastAlert { margin-top: 0; }
 .lastAlert > span { display: block; margin-bottom: 7px; font-size: max(11px,3.6cqw); font-weight: 700; }
-.lastAlert > button { position: relative; display: flex; align-items: center; gap: 7px; padding: 8px; border: 1px solid #242b39; border-radius: 12px; background: #0c111f; width: 100%; text-align: left; cursor: pointer; }
+.lastAlert > button, .alertExample { position: relative; display: flex; align-items: center; gap: 7px; padding: 8px; border: 1px solid #242b39; border-radius: 12px; background: #0c111f; width: 100%; text-align: left; cursor: pointer; }
+.alertExample { margin-top: 6px; cursor: default; }
+.alertExample > .alertThumbnail { position: relative; overflow: hidden; width: 24%; aspect-ratio: 16 / 9; flex: none; border-radius: 6px; background: #152236; }
+.alertExample .alertThumbnail img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.alertThumbnail[data-view="person"] img { transform: scale(1.6); transform-origin: 56% 65%; }
+.alertThumbnail[data-view="access"] img { transform: scale(1.4); transform-origin: 85% 75%; }
 .lastAlert img { width: 24%; height: auto; flex: none; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 6px; }
-.lastAlert > button > span { flex: 1; min-width: 0; }
+.lastAlert > button > span, .alertExample > span { flex: 1; min-width: 0; }
 .lastAlert strong { display: block; font-size: max(11px,3.8cqw); }
 .lastAlert small { display: block; color: #a4aebd; font-size: 10px; margin-top: 3px; }
-.lastAlert > button > [data-icon] { flex: none; width: 18px; height: 18px; color: #24c55e; }
+.lastAlert > button > [data-icon], .alertExample > [data-icon] { flex: none; width: 18px; height: 18px; color: #24c55e; }
 .home[data-siren-active="true"] .lastAlert > button > [data-icon] { color: #e9b72f; }
 .touch { position: absolute; z-index: 10; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; --hand-size: calc(var(--tap-size, 40px) / var(--phone-scale, 1)); }
 .touch .touchHand { position: absolute; left: calc(var(--hand-size) * -.36); top: calc(var(--hand-size) * -.06); width: var(--hand-size); max-width: none; height: calc(var(--hand-size) * 1.08); overflow: visible; fill: #fff; stroke: #132019; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transform-origin: 36% 5.5556%; transform: translate(calc(var(--tap-x) / var(--phone-scale, 1)), calc(var(--tap-y) / var(--phone-scale, 1))) scale(var(--tap-scale)); filter: drop-shadow(0 1px 2px #0005); }

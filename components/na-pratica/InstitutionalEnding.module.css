@@ -2,13 +2,15 @@
 .company { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.24) saturate(.65) blur(3px); }
 .tone { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 44%,rgb(20 59 37 / .2),transparent 68%),linear-gradient(transparent,#03080577); }
 .phrase,.signature { position: relative; z-index: 1; margin: 0 28px 50px; text-align: center; font-family: var(--practice-title),sans-serif; }
-.phrase { font-size: clamp(1.75rem,4.5cqw,3.75rem); font-weight: 600; line-height: 1.18; letter-spacing: -.025em; }
 .green { color: #86eb9a; }
 .signature { display: grid; justify-items: center; gap: 24px; max-width: 780px; }
 .brand { display: flex; align-items: center; justify-content: center; gap: 18px; width: min(420px,60cqw); }
 .brand img:first-child { width: 22%; height: auto; }
 .brand img:last-child { width: 72%; height: auto; }
-.promise { margin: 8px 0 0; max-width: 25em; font-size: clamp(1.2rem,2.7cqw,2rem); line-height: 1.35; font-weight: 500; text-wrap: balance; }
-.reacts { margin: 0; font-size: clamp(2.5rem,6cqw,4.5rem); line-height: 1; font-weight: 650; letter-spacing: -.025em; }
+.promise { margin: 8px 0 0; max-width: 25em;  }
+.reacts { margin: 0; }
 @container (max-width: 600px) { .signature { gap: 20px; } .brand { width: min(290px,75cqw); gap: 12px; } .phrase,.signature { margin: 0 24px 54px; } }
-@media (max-height: 500px) and (orientation: landscape) { .signature { gap: 10px; } .brand { width: 190px; } .promise { margin-top: 0; font-size: 1rem; } .reacts { font-size: 2rem; } }
+@media (max-height: 500px) and (orientation: landscape) { .signature { gap: 10px; } .brand { width: 190px; } .promise { margin-top: 0; } }
+
+/* Narrative copy shares the same scale as the cinematic and handset captions. */
+.phrase, .promise, .reacts { font-size: var(--narrative-size); font-weight: var(--narrative-weight); line-height: var(--narrative-leading); letter-spacing: -.025em; text-wrap: balance; }

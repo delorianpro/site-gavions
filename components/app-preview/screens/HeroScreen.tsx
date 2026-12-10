@@ -3,6 +3,7 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { BrandImage } from "@/components/ui/BrandImage";
 import hero from "@/components/sections/HeroSection.module.css";
 import styles from "./HeroScreen.module.css";
+import { HeroNotificationTitle } from "./HeroNotificationTitle";
 
 // Illustrative data only. Keep the preview independent of the other app screens.
 const demo = {
@@ -165,7 +166,7 @@ export function HeroScreen() {
         <span className={hero.pushIc}><BrandImage variant="icon" alt="" /></span>
         <div className={styles.notificationText}>
           <p className={hero.pushApp}>GAVIONS · AGORA</p>
-          <p className={`${hero.pushTitle} ${styles.notificationTitle}`}>Pessoa detectada na Entrada principal</p>
+          <HeroNotificationTitle className={`${hero.pushTitle} ${styles.notificationTitle}`} />
           <p className={`${hero.pushBody} ${styles.notificationBody}`}>{demo.company} · toque para ver o vídeo</p>
         </div>
       </div>

@@ -11,6 +11,8 @@ import { MessageFocus } from "@/components/na-pratica/MessageFocus";
 import { InstitutionalEnding } from "@/components/na-pratica/InstitutionalEnding";
 import { messageFocusAt } from "@/lib/na-pratica/focus";
 import { NarrativePhone } from "@/components/na-pratica/NarrativePhone";
+import { mobileFramingAt } from "@/lib/na-pratica/mobile-framing";
+import { useAppTourImmersionController } from "@/components/layout/AppTourImmersionProvider";
 import shared from "@/components/ui/Primitives.module.css";
 import styles from "./DetectionSimulation.module.css";
 
@@ -38,6 +40,38 @@ export function SimulationPlayer() {
   const [state, setState] = useState(initialSnapshot);
   const [ready, setReady] = useState(false);
   const [canInspect, setCanInspect] = useState(false);
+  const immersion = useAppTourImmersionController("simulation");
+
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    const mobile = matchMedia("(max-width: 767px) and (orientation: portrait)");
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = element.getBoundingClientRect();
+      const header = document.querySelector<HTMLElement>("[data-header]");
+      const focused = mobile.matches && !document.fullscreenElement && rect.top <= (header?.offsetHeight ?? 72) + 12 && rect.bottom >= innerHeight * .6;
+      if (focused && !immersion.getSnapshot() && header?.contains(document.activeElement)) {
+        element.querySelector<HTMLButtonElement>("[data-narrative-play]")?.focus({ preventScroll: true });
+      }
+      immersion.setActive(focused);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    document.addEventListener("fullscreenchange", schedule);
+    mobile.addEventListener("change", schedule);
+    update();
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      document.removeEventListener("fullscreenchange", schedule);
+      mobile.removeEventListener("change", schedule);
+      immersion.setActive(false);
+    };
+  }, [immersion]);
 
   useEffect(() => {
     const element = stage.current;
@@ -53,6 +87,27 @@ export function SimulationPlayer() {
       const compact = portrait && height < 520;
       const short = !portrait && height < 340;
       element.dataset.layout = compact ? "compact" : portrait ? "portrait" : short ? "short" : "wide";
+      const mobile = matchMedia("(max-width: 767px) and (orientation: portrait)").matches;
+      element.dataset.mobileComposition = mobile ? "portrait" : "false";
+      if (mobile) {
+        const filmWidth = width - 24;
+        const previewWidth = Math.min(height < 640 ? 136 : 184, filmWidth * .52);
+        const previewHeight = previewWidth * 9 / 16;
+        const phoneHeight = Math.max(120, height - 88 - 80 - previewHeight - 32);
+        const scale = Math.min(1, (width - 24) / 360, phoneHeight / 756);
+        const phoneX = (width - 360 * scale) / 2;
+        element.style.setProperty("--mobile-film-width", `${filmWidth}px`);
+        element.style.setProperty("--mobile-film-max-height", `${Math.min(filmWidth * 1.1, (height - 200) * .8)}px`);
+        element.style.setProperty("--phone-scale", `${scale}`);
+        element.style.setProperty("--phone-x", `${phoneX}px`);
+        element.style.setProperty("--phone-y", "12px");
+        element.style.setProperty("--physical-x", `${(width - previewWidth) / 2}px`);
+        element.style.setProperty("--physical-y", `${12 + 756 * scale + 8}px`);
+        element.style.setProperty("--physical-width", `${previewWidth}px`);
+        element.style.setProperty("--tap-size", "28px");
+        element.dataset.phoneTools = scale < .55 ? "stacked" : "row";
+        return;
+      }
       const controls = 56;
       const captionHeight = 200;
       const media = portrait
@@ -94,7 +149,7 @@ export function SimulationPlayer() {
         // The handset scale above is deliberately independent of this preview.
         const mediaGap = short ? Math.max(20,Math.min(32,width*.04)) : Math.max(60,Math.min(80,width*.062));
         const captionGap = short ? 12 : Math.max(24,Math.min(32,width*.025));
-        const captionSpace = short ? 64 : Math.max(104,Math.min(144,phoneArea.h*.26));
+        const captionSpace = short ? 80 : Math.max(104,Math.min(144,phoneArea.h*.26));
         const availableHeight = short ? height-controls-16 : phoneArea.h;
         const availableWidth = width-32-360*scale-mediaGap;
         const previewWidth = Math.max(1,Math.min(680,width*.58,availableWidth,(availableHeight-captionSpace-captionGap)*16/9));
@@ -209,6 +264,7 @@ export function SimulationPlayer() {
   },[state.loading,state.sceneVersion]);
 
   const phoneMode = state.scene.presentation === "phone";
+  const mobileFrame = mobileFramingAt(state.time, state.reduced);
   const endingMode = state.scene.presentation === "ending";
   const phoneSurface = phoneMode || endingMode;
   const physicalMode = phoneSurface && ["home", "opening-home", "opening", "player", "returning-home"].includes(state.scene.screen ?? "");
@@ -216,7 +272,12 @@ export function SimulationPlayer() {
   const focusedMessage = !fullscreenActive && !state.loading ? messageFocusAt(state.time,state.reduced,state.scene) : null;
   const closing = endingAt(state.time,state.reduced);
   const phoneProgress = Math.max(0, Math.min(1, (state.time - phoneScene("phone-enter").start) / .85));
-  const equipmentProgress = state.reduced ? 1 : Math.max(0, Math.min(1, (state.time - state.scene.start) / .85));
+  const equipment = state.lightsOverride ? (state.lightsOverride.on ? "closed" : "protected") : state.scene.equipment ?? "active";
+  const transitionFrom = state.lightsOverride ? (state.lightsOverride.on ? undefined : "closed") : state.scene.transitionFrom;
+  const lightsOff = state.lightsOverride ? !state.lightsOverride.on : state.scene.id === "lights-off";
+  const equipmentProgress = state.reduced || state.lightsOverride?.instant ? 1 : Math.max(0, Math.min(1, (state.time - (state.lightsOverride?.time ?? state.scene.start)) / (lightsOff ? .12 : .85)));
+  // Keep the night image opaque under the fading floodlight to preserve ambient light.
+  const equipmentOpacity = transitionFrom && !lightsOff ? equipmentProgress : 1;
   const caption = state.loading ? null : captionAt(state.time, state.reduced, state.mediaTime);
   const parallel = state.loading ? null : parallelAt(state.time, state.reduced);
   const bounds = personBounds(state.mediaTime);
@@ -228,13 +289,13 @@ export function SimulationPlayer() {
     transform: state.reduced ? "none" : `translateY(${(1 - caption.opacity) * 6}px)`,
     filter: state.reduced ? "none" : `blur(${(1 - caption.opacity) * 1.4}px)`,
   } as CSSProperties : undefined;
-  const sceneStatus = ["silence-alert", "alert-closed"].includes(state.scene.id)
+  const sceneStatus = state.lightsOverride?.on || ["silence-alert", "alert-closed"].includes(state.scene.id)
     ? "Sirene silenciada. A proteção permanece ativa e os refletores continuam ligados."
     : ["lights-off", "protected"].includes(state.scene.id) ? "Refletores desligados. O monitoramento inteligente permanece ativo."
-    : ["home-entry", "home-alert"].includes(state.scene.id) ? "Início do aplicativo em modo de alerta. Empresa Modelo, Entrada principal, 02:14."
+    : ["home-entry", "home-alert"].includes(state.scene.id) ? "Início do aplicativo em modo de alerta. Galpão Central, Entrada principal, 02:14."
     : state.scene.id === "playback" ? "Player da ocorrência. Pessoa detectada na Entrada principal, às 02:14."
-    : state.scene.id === "notification" ? "Notificação Gavions. Pessoa detectada na Entrada principal. Empresa Modelo."
-    : state.scene.id === "whatsapp" ? "WhatsApp de Gavions com foto da ocorrência. Empresa Modelo, Entrada principal, 02:14." : "";
+    : state.scene.id === "notification" ? "Notificação Gavions. Pessoa detectada na Entrada principal. Galpão Central."
+    : state.scene.id === "whatsapp" ? "WhatsApp de Gavions com foto da ocorrência. Galpão Central, Entrada principal, 02:14." : "";
   const playLabel = state.ended ? "Reproduzir demonstração novamente" : state.playing ? "Pausar demonstração" : "Reproduzir demonstração";
   const inspectPhone = () => {
     if (!phoneFit.current?.requestFullscreen) return;
@@ -248,13 +309,14 @@ export function SimulationPlayer() {
 
   return (
     <div ref={stage} className={`${styles.stage} ${phoneSurface ? styles.phonePresentation : ""}`} role="group" aria-label="Demonstração Gavions: detecção, notificações e controle da ocorrência" aria-describedby="practice-description"
-      data-narrative="" data-presentation={endingMode ? "ending" : phoneMode ? "phone" : "cinema"} data-phone-preview={physicalMode} data-scene={state.scene.id} data-playing={state.playing} data-time={state.time.toFixed(3)} data-media-time={state.mediaTime.toFixed(3)} data-reduced={state.reduced} data-loading={state.loading}>
+      data-narrative="" data-presentation={endingMode ? "ending" : phoneMode ? "phone" : "cinema"} data-phone-preview={physicalMode} data-scene={state.scene.id} data-playing={state.playing} data-time={state.time.toFixed(3)} data-media-time={state.mediaTime.toFixed(3)} data-reduced={state.reduced} data-loading={state.loading}
+      style={{ "--mobile-fill": mobileFrame.fill, "--mobile-focus": mobileFrame.focus, "--mobile-person-x": bounds.x, "--mobile-person-y": bounds.y, "--mobile-person-width": bounds.w, "--mobile-person-height": bounds.h } as CSSProperties}>
       <div className={styles.picture}>
         {phoneSurface && <div className={styles.phoneBackdrop} aria-hidden="true" style={{ opacity: state.reduced ? 1 : phoneProgress }}>
-          <Image src={equipmentImages[state.scene.equipment ?? "active"]} width={1280} height={720} unoptimized loading="eager" alt="" style={{ opacity: state.scene.transitionFrom ? equipmentProgress : 1 }} />
-          {state.scene.transitionFrom && <Image src={equipmentImages[state.scene.transitionFrom]} width={1280} height={720} unoptimized loading="eager" alt="" style={{ opacity: 1 - equipmentProgress }} />}
+          <Image src={equipmentImages[equipment]} width={1280} height={720} unoptimized loading="eager" alt="" style={{ opacity: equipmentOpacity }} />
+          {transitionFrom && <Image src={equipmentImages[transitionFrom]} width={1280} height={720} unoptimized loading="eager" alt="" style={{ opacity: 1 - equipmentProgress }} />}
         </div>}
-        <div className={styles.cameraScene} data-sim-cam="">
+        <div className={styles.cameraScene} data-sim-cam="" data-camera-viewport="">
         <video ref={video} className={styles.video} width="1280" height="720" preload="none" muted playsInline poster={media.poster} aria-hidden="true" disablePictureInPicture style={phoneSurface ? { opacity: endingMode ? 0 : 1 - phoneProgress, height: "auto", aspectRatio: "16 / 9" } : undefined} />
         {state.scene.kind === "image" && !phoneSurface && (
           // eslint-disable-next-line @next/next/no-img-element -- Same fixed cinematic stage; future timeline media.
@@ -262,10 +324,10 @@ export function SimulationPlayer() {
         )}
         <div className={styles.shade} aria-hidden="true" style={phoneSurface ? { opacity: endingMode ? 0 : 1-phoneProgress } : undefined} />
         <div className={styles.cameraMeta} aria-hidden="true" hidden={phoneSurface}>
-          <span>Empresa Modelo <span className={styles.cameraName}>/ Entrada principal</span></span>
-          <time>02:14</time>
+          <span>Galpão Central <span className={styles.cameraName}>/ Entrada principal</span></span>
+          <span className={styles.recordingTime} title="Horário da gravação da câmera"><span className={styles.recordingLabel}>Gravação</span><span className={styles.recordingClock}><Icon name="clock" /><time dateTime="02:14">02:14</time></span></span>
         </div>
-        {detected && <div className={styles.tracking} data-person-box="" aria-hidden="true" style={{ left: `${bounds.x * 100}%`, top: `${bounds.y * 100}%`, width: `${bounds.w * 100}%`, height: `${bounds.h * 100}%` }}>
+        {detected && <div className={styles.tracking} data-person-box="" aria-hidden="true" style={{ left: `var(--person-left, ${bounds.x * 100}%)`, top: `var(--person-top, ${bounds.y * 100}%)`, width: `var(--person-width, ${bounds.w * 100}%)`, height: `var(--person-height, ${bounds.h * 100}%)` }}>
           <span>Pessoa</span>
         </div>}
         <svg className={styles.equipment} viewBox="0 0 1280 720" aria-hidden="true" style={phoneSurface ? { display: "none" } : undefined}>
@@ -273,10 +335,10 @@ export function SimulationPlayer() {
           {floodlight && <g className={styles.lightMark} data-equipment="floodlight"><path d="M1160 176v-18h22m68 18v-18h-22m-68 82v18h22m68-18v18h-22" /></g>}
         </svg>
         </div>
-        {physicalMode && <div className={styles.physicalScene} data-physical-state={state.scene.equipment} data-physical-kind={mirroredVideo ? "video" : "image"}>
+        {physicalMode && <div className={styles.physicalScene} data-physical-state={equipment} data-physical-kind={mirroredVideo ? "video" : "image"}>
           {mirroredVideo ? <canvas ref={mirror} width={1280} height={720} data-physical-video="" aria-label="Ocorrência ampliada, sincronizada com o vídeo do celular" /> : <>
-            <Image src={state.scene.kind === "image" ? state.scene.src : ["opening", "player"].includes(state.scene.screen ?? "") ? media.photo : equipmentImages[state.scene.equipment ?? "active"]} width={1280} height={720} unoptimized loading="eager" alt="Empresa Modelo · Entrada principal · 02:14" style={{ opacity: state.scene.transitionFrom ? equipmentProgress : 1 }} />
-            {state.scene.transitionFrom && <Image src={equipmentImages[state.scene.transitionFrom]} width={1280} height={720} unoptimized loading="eager" alt="" style={{ opacity: 1-equipmentProgress }} />}
+            <Image src={state.scene.kind === "image" ? state.scene.src : ["opening", "player"].includes(state.scene.screen ?? "") ? media.photo : equipmentImages[equipment]} width={1280} height={720} unoptimized loading="eager" alt="Galpão Central · Entrada principal · 02:14" style={{ opacity: equipmentOpacity }} />
+            {transitionFrom && <Image src={equipmentImages[transitionFrom]} width={1280} height={720} unoptimized loading="eager" alt="" style={{ opacity: 1-equipmentProgress }} />}
           </>}
           <span>Entrada principal · 02:14</span>
         </div>}
@@ -289,31 +351,30 @@ export function SimulationPlayer() {
             (event.shiftKey ? last : first)?.focus({ preventScroll: true });
           }
         }}>
-          <NarrativePhone state={state} focus={focusedMessage} videoRef={phoneVideo} onToggle={() => controller.current?.toggle()} onSeek={time => controller.current?.seek(time)} onSpeed={speed => controller.current?.setSpeed(speed)} onMute={muted => controller.current?.setMuted(muted)} />
+          <NarrativePhone state={state} focus={focusedMessage} videoRef={phoneVideo} onToggle={() => controller.current?.toggle()} onSeek={time => controller.current?.seek(time)} onSpeed={speed => controller.current?.setSpeed(speed)} onMute={muted => controller.current?.setMuted(muted)} onLightsChange={on => controller.current?.setLightsOn(on)} />
           <button type="button" className={styles.closeInspect} onClick={() => void document.exitFullscreen()} aria-label="Fechar ampliação do aplicativo" title="Fechar ampliação do aplicativo" data-phone-collapse="">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
         </div>
       </div>
-      <div className={styles.captionArea} data-anchor={caption?.phase?.kind === "title" && ["detection", "siren", "floodlight"].includes(caption.id) ? caption.id : undefined} data-lighting={!phoneMode && floodlight ? "bright" : "night"}>
+      <div className={styles.captionArea} data-anchor={caption && ["detection", "siren", "floodlight"].includes(caption.id) ? caption.id : undefined} data-lighting={!phoneMode && floodlight ? "bright" : "night"}>
         {!focusedMessage && caption?.phase && <div className={styles.caption} style={captionStyle} aria-hidden="true" data-caption={caption.id} data-caption-phase={caption.phase.kind} data-caption-entry={caption.phase.index} data-typing={caption.typing} data-visible-text={caption.visibleText} data-full-text={caption.fullText}>
           {caption.phase.kind === "title" ? <p className={styles.captionTitle}>{caption.fullText}</p> : <>
             <div className={styles.description}>
-              {caption.entries.map((entry,index)=><p key={`${caption.id}-${index}`} className={styles.captionDetail} data-phrase={index+1} data-reveal={entry.reveal} style={{opacity:entry.reveal==="groups"?1:entry.opacity}}>{entry.reveal === "groups" ? entry.groups.map((group,groupIndex)=><span key={groupIndex} data-word-group="" style={{opacity:group.opacity}}>{group.text}</span>) : <TypedPhrase text={entry.text} visible={entry.visible} />}</p>)}
+              {caption.entries.map(entry=><p key={`${caption.id}-${entry.index}`} className={styles.captionDetail} data-phrase={entry.index} data-reveal={entry.reveal}><TypedPhrase text={entry.text} visible={entry.visible} /></p>)}
             </div>
           </>}
         </div>}
       </div>
       {parallel && <div className={styles.parallelArea} aria-hidden="true" data-parallel="" style={{ opacity: parallel.opacity }}>
         <div className={styles.parallelComposition}>
-          <p className={`${styles.captionTitle} ${styles.parallelDetection}`} style={{ opacity: parallel.detection }}>{parallelContent.detection}</p>
+          {parallelContent.detection && <p className={`${styles.captionTitle} ${styles.parallelDetection}`} style={{ opacity: parallel.detection }}>{parallelContent.detection}</p>}
           <div className={styles.parallelIcons} data-parallel-icons="" style={{ opacity: parallel.icons, transform: state.reduced ? "none" : `translateY(${(1-parallel.icons)*4}px)` }}>
             <span><Icon name="siren" /><span>Sirene</span></span>
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m4 5 12-2 2 10-12 2zM9 15v5m-3 0h7m7-14 2-1m-2 5h3m-3 4 2 1" /></svg><span>Refletores</span></span>
             <span><Icon name="bell" /><span>Notificações</span></span>
           </div>
           <p className={`${styles.captionTitle} ${styles.parallelResponse}`} style={{ opacity: parallel.response }}>Respostas <span>simultâneas.</span></p>
-          <p className={`${styles.captionDetail} ${styles.parallelDetail}`} data-parallel-detail="" data-visible-text={parallelContent.detail.slice(0,parallel.visible)} style={{ opacity: parallel.detail }}><TypedPhrase text={parallelContent.detail} visible={parallel.visible} /></p>
         </div>
       </div>}
       <MessageFocus state={state} stage={stage} fullscreen={fullscreenActive} />
@@ -335,8 +396,8 @@ export function SimulationPlayer() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6" /></svg>
         </button>
       </div>
-      <p id="practice-description" className={shared.sr}>Demonstração ilustrativa, sem som. Às 02:14, uma pessoa se aproxima do portão da Empresa Modelo. {[narrativeContent.detection, narrativeContent.siren, narrativeContent.floodlight, narrativeContent.notification, narrativeContent.whatsapp, narrativeContent.playback, narrativeContent.escape, narrativeContent.closeAlert, narrativeContent.protected].map(content => `${content.title} ${content.detail}`).join(" ")} Proteção acionada. {parallelNotice} {Object.values(closingContent).join(" ")} Os tempos da apresentação não representam a latência do sistema.</p>
-      <span className={shared.sr} role="status">{state.error ? "Vídeo indisponível" : state.ended ? "Demonstração concluída. Segurança que não apenas observa. Reage. Empresa protegida, sirene e refletores desligados. Monitoramento ativo." : closing ? closing.text ?? `${closingContent.promise} ${closingContent.response}` : sceneStatus ? `${state.playing ? "" : "Demonstração pausada. "}${sceneStatus}` : state.playing ? "Demonstração em reprodução" : "Demonstração pausada"}</span>
+      <p id="practice-description" className={shared.sr}>Demonstração ilustrativa, sem som. Às 02:14, uma pessoa se aproxima do portão do Galpão Central. {[narrativeContent.detection, narrativeContent.siren, narrativeContent.floodlight, narrativeContent.notification, narrativeContent.whatsapp, narrativeContent.playback, narrativeContent.escape, narrativeContent.closeAlert, narrativeContent.protected].map(content => `${content.title} ${content.detail}`).join(" ")} Proteção acionada. {parallelNotice} {Object.values(closingContent).join(" ")} Os tempos da apresentação não representam a latência do sistema.</p>
+      <span className={shared.sr} role="status">{state.error ? "Vídeo indisponível" : state.ended ? "Demonstração concluída. Segurança que não apenas observa. Reage! Empresa protegida, sirene e refletores desligados. Monitoramento ativo." : closing ? closing.text ?? `${closingContent.promise} ${closingContent.response}` : sceneStatus ? `${state.playing ? "" : "Demonstração pausada. "}${sceneStatus}` : state.playing ? "Demonstração em reprodução" : "Demonstração pausada"}</span>
       <noscript><p className={styles.noScript}>Ative o JavaScript para reproduzir a demonstração. A IA detecta a pessoa, a sirene dispara e o refletor acende.</p></noscript>
     </div>
   );

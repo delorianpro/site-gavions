@@ -2,10 +2,11 @@ import { captionEventDelay, duration, equipmentImages, media, mediaTimeAt, scene
 
 export type NarrativeSnapshot = {
   time: number; mediaTime: number; scene: TimedScene; playing: boolean;
+  lightsOverride: { on: boolean; time: number; instant: boolean } | null;
   loading: boolean; ended: boolean; reduced: boolean; error: string | null; speed: number; muted: boolean; sceneVersion: number;
 };
 export const initialSnapshot: NarrativeSnapshot = {
-  time: 0, mediaTime: 0, scene: timeline[0], playing: false, loading: false, ended: false, reduced: false, error: null, speed: 1, muted: true, sceneVersion: 0,
+  time: 0, mediaTime: 0, scene: timeline[0], playing: false, lightsOverride: null, loading: false, ended: false, reduced: false, error: null, speed: 1, muted: true, sceneVersion: 0,
 };
 
 /** One media clock. RAF paints smooth typography from video.currentTime;
@@ -34,6 +35,7 @@ export class NarrativeController {
   private events = new AbortController();
   private speed = 1;
   private muted = true;
+  private lightsOverride: NarrativeSnapshot["lightsOverride"] = null;
   private sceneVersion = 0;
   private readonly imageLoads = new Map<string, Promise<void>>();
   private readonly presentedFrames = new WeakMap<HTMLVideoElement, { src: string; time: number }>();
@@ -63,6 +65,11 @@ export class NarrativeController {
     this.video.muted = muted;
     this.emit();
   }
+  setLightsOn(on: boolean) {
+    if (this.scene.presentation !== "phone" || this.scene.screen !== "home" || this.scene.equipment === "active") return;
+    this.lightsOverride = { on, time: this.time, instant: this.reduced || !this.running };
+    this.emit();
+  }
   private decodeImage(src: string) {
     if (!this.imageLoads.has(src)) {
       const image = new Image();
@@ -73,7 +80,7 @@ export class NarrativeController {
     return this.imageLoads.get(src)!;
   }
   private emit() {
-    if (!this.disposed) this.notify({ time: this.time, mediaTime: this.shownTime, scene: this.scene, playing: this.running,
+    if (!this.disposed) this.notify({ time: this.time, mediaTime: this.shownTime, scene: this.scene, playing: this.running, lightsOverride: this.lightsOverride,
       loading: this.preparing, ended: this.time >= this.end, reduced: this.reduced, error: this.error, speed: this.speed, muted: this.muted, sceneVersion: this.sceneVersion });
   }
   private wantsPlayback() {
@@ -129,11 +136,13 @@ export class NarrativeController {
     this.error = null;
     this.seek(0);
   }
-  seek(time: number) {
+  seek(time: number, preserveLights = false) {
     this.sceneVersion++;
     this.stop();
     this.time = Math.max(0, Math.min(this.end, time));
     this.scene = sceneAt(this.time, this.scenes);
+    // Manual exploration survives adjacent home scenes; seeking/replay restores the story.
+    if (!preserveLights || this.scene.presentation !== "phone" || this.scene.screen !== "home") this.lightsOverride = null;
     this.prepared = false;
     void this.prepare();
   }
@@ -317,7 +326,7 @@ export class NarrativeController {
       this.stop();
       this.time = this.end;
       this.emit();
-    } else this.seek(end);
+    } else this.seek(end, true);
   }
   destroy() {
     this.disposed = true;

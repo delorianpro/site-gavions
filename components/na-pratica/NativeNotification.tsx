@@ -7,6 +7,6 @@ import styles from "./NarrativePhone.module.css";
 export function NativeNotification({ style, expanded = false }: { style?: CSSProperties; expanded?: boolean }) {
   return <div className={styles.notification} data-native-notification={expanded ? undefined : ""} data-focused-notification={expanded ? "" : undefined} style={style}>
     <span className={styles.notificationBrand}><BrandImage variant="icon" alt="" /></span>
-    <span><span className={styles.nativeLabel}>GAVIONS · AGORA</span><strong>Pessoa detectada na Entrada principal</strong><span className={styles.nativeBody}>Empresa Modelo · toque para ver o vídeo</span></span>
+    <span><span className={styles.nativeLabel}>GAVIONS · AGORA</span><strong>Pessoa detectada na Entrada principal</strong><span className={styles.nativeBody}>Galpão Central · toque para ver o vídeo</span></span>
   </div>;
 }

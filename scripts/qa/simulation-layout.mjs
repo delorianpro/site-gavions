@@ -16,13 +16,13 @@ const inside=(r,b)=>r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bott
 const overlap=(a,b)=>a&&b&&a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
 try{
     check("timeline and escape playback preserved",duration>0&&!timeline.some(s=>s.presentation==='expanded'));
-    const views=process.env.QA_QUICK?[[1366,540],[390,844],[320,568]]:[[1440,900],[1366,600],[1366,540],[1280,600],[1080,800],[768,1024],[390,844],[320,568],[844,390],[740,390]];
+    const views=process.env.QA_QUICK?[[1366,540],[320,568],[360,640],[375,667],[390,844],[414,896],[430,932]]:[[1440,900],[1366,600],[1366,540],[1280,600],[1080,800],[768,1024],[390,844],[320,568],[844,390],[740,390]];
     for(const [width,height] of views){
         const sid=await h.createPage(`fixed-${width}-${height}`,{width,height,mobile:width<768||height<500,reduced:true,readOnly:true});
-        await h.evaluate(sid,"(()=>{const s=document.querySelector('[data-narrative]');scrollTo({top:s.getBoundingClientRect().top+scrollY-document.querySelector('[data-header]').getBoundingClientRect().height-12,behavior:'instant'})})()");
+        await h.evaluate(sid,"(()=>{const s=document.querySelector('[data-narrative]');scrollTo({top:s.getBoundingClientRect().top+scrollY-(matchMedia('(max-width: 767px) and (orientation: portrait)').matches?12:document.querySelector('[data-header]').getBoundingClientRect().height+12),behavior:'instant'})})()");
         await sleep(350);
         const baseline=await h.evaluate(sid,geometry),samples=[];
-        check(`fits viewport below header ${width}x${height}`,baseline.stage.top>=baseline.header-1&&baseline.stage.bottom<=height-(width<768?80:8)&&!baseline.overflow,{stage:baseline.stage,header:baseline.header});
+        check(`fits viewport below header ${width}x${height}`,baseline.stage.top>=Math.max(0,baseline.header-1)&&baseline.stage.bottom<=height-(width<768&&height>width?8:width<768?80:8)&&!baseline.overflow,{stage:baseline.stage,header:baseline.header});
         if(width>=768&&height>=500)check(`desktop 16:9 ${width}x${height}`,Math.abs(baseline.stage.width/baseline.stage.height-16/9)<.02);
         for(const scene of timeline){
             await seek(sid,scene);const g=await h.evaluate(sid,geometry);
