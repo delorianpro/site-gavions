@@ -74,6 +74,7 @@ node scripts/qa/page.mjs
 node scripts/qa/simulation.mjs
 node scripts/qa/occurrence.mjs
 node scripts/qa/simulation-layout.mjs
+node scripts/qa/simulation-mobile.mjs
 node scripts/qa/simulation-copy.mjs
 node scripts/qa/simulation-sync.mjs
 node scripts/qa/simulation-phone.mjs
@@ -126,6 +127,7 @@ a regressão da aplicação disponível em checkouts que não tenham o site anti
 | `simulation.mjs` | Narrativa cinematográfica: quadros reais, rastreamento normalizado, corte seguro, textos/contraste rasterizado, desktop/mobile, pausa/retomada, busca/reinício, movimento reduzido e fallback sem requestVideoFrameCallback/IntersectionObserver/JavaScript |
 | `occurrence.mjs` | Fluxo WhatsApp → início em alerta → Últimos alertas → player; notificação nativa sem destino presumido; download MP4/captura PNG, velocidade, áudio, tela cheia, estados da sirene/refletores, enquadramento do celular e Axe em cinco larguras |
 | `simulation-layout.mjs` | Dimensões, controles e rolagem constantes nas 28 cenas em dez resoluções; notebooks de pouca altura, celulares em retrato/paisagem, interface completa sem recortes e ampliação manual do mesmo aplicativo |
+| `simulation-mobile.mjs` | Composição mobile em 320, 360, 375, 390, 414 e 430 px e alturas variadas: enquadramento da pessoa/sirene/refletor, celular completo, PiP sem sobreposições, toques reais, mensagens compartilhadas, pausa/busca, tela cheia e restauração do header; `QA_MOBILE_BASELINE_DIR` compara dimensões com o relatório de referência. |
 | `simulation-copy.mjs` | Título sozinho, frases progressivas, digitação determinística após busca/pausa, movimento reduzido, preservação do texto aprovado e prévias maiores sem recortar o aparelho |
 | `simulation-sync.mjs` | Quadros reais da sirene, ondas vermelhas e iluminação; intervalo entre ação e título; reprodução completa, pausa, retomada, buscas rápidas e retrocesso em desktop/mobile, com callbacks de vídeo e fallback |
 | `simulation-phone.mjs` | Composição centralizada em oito resoluções; preservação do tamanho do celular, mídia ampliada com texto abaixo; seis gestos vetoriais com ponta do dedo no botão, aproximação/toque/ondas/saída, sobreposição correta, pausa/retomada/busca/reinício e movimento reduzido. `QA_PHONE_BASELINE_DIR` permite comparar `geometry.json` anterior |

@@ -1,9 +1,22 @@
 .focus { position: absolute; z-index: 8; overflow: hidden; pointer-events: none; box-shadow: 0 12px 38px #0005; }
 .native { transform-origin: 0 0; container-type: inline-size; font-family: Arial, Helvetica, sans-serif; line-height: 1.4; color: #edf2fa; }
-.photo { position: relative; width: 100%; height: 100%; background: #07100b; }
-.photo img { width: 100%; height: 100%; object-fit: contain; }
-.photo > span { position: absolute; inset: auto 0 0; padding: 18px 10px 8px; background: linear-gradient(transparent,#000b); color: #fff; font-family: var(--practice-body),sans-serif; font-size: clamp(.75rem,1.4cqw,1rem); }
-
 .native strong { font-size: max(1.125rem,4.6cqw); }
 .native [class*="nativeBody"] { font-size: max(1rem,3.9cqw); }
 .native [class*="nativeLabel"] { font-size: max(.75rem,2.5cqw); }
+
+.whatsapp { transform-origin: 0 0; container-type: inline-size; color: #edf2fa; font-family: Arial, Helvetica, sans-serif; line-height: 1.35; }
+.whatsapp [data-focused-whatsapp] { overflow: hidden; border-radius: 8px; }
+.whatsapp [class*="messageImage"] { display: block; width: 100%; height: var(--focus-photo-height); object-fit: contain; background: #0b141a; }
+.whatsapp [class*="messageText"] { font-size: max(1rem,3.5cqw); line-height: 1.35; }
+.whatsapp [class*="messageText"] > strong { font-size: max(.875rem,3.3cqw); }
+.whatsapp [class*="messageText"] p { margin-top: 6px; }
+
+/* A wide message uses the short viewport for reading instead of shrinking it. */
+.whatsapp[data-focus-layout="short"] [data-focused-whatsapp] { display: grid; grid-template-columns: 34% minmax(0, 1fr); align-items: center; }
+.whatsapp[data-focus-layout="short"] [class*="messageImage"] { height: var(--focus-max-height); }
+.whatsapp[data-focus-layout="short"] [class*="messageText"] { padding: 8px 10px; font-size: 1rem; line-height: 1.3; }
+.whatsapp[data-focus-layout="short"] [class*="messageText"] > strong { font-size: .875rem; }
+.whatsapp[data-focus-layout="short"] [class*="messageText"] p { margin-top: 4px; }
+
+.whatsapp[data-focus-layout="short"] [class*="messageText"] p:nth-of-type(2) { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.whatsapp[data-focus-layout="short"] [class*="messageText"] p:nth-of-type(2) br { display: none; }

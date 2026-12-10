@@ -42,6 +42,7 @@ export function useAppTourGestures(options: Options) {
     let wheelConsumed = false;
     const heldKeys = new Set<string>();
     let touch: { id: number; x: number; y: number; consumed: boolean; released: boolean } | null = null;
+    let menuTouch: { id: number; x: number; y: number; button: HTMLButtonElement; index: number } | null = null;
 
     function isActive() {
       const { enabled, start, travel } = latest.current.geometry.current;
@@ -151,12 +152,29 @@ export function useAppTourGestures(options: Options) {
 
     function onTouchStart(event: TouchEvent) {
       touch = null;
-      if (event.touches.length !== 1 || !isActive() || excluded(event.target)) return;
+      menuTouch = null;
+      if (event.touches.length !== 1) return;
       const point = event.touches[0];
+      const button = latest.current.geometry.current.mobile && event.target instanceof Element
+        ? event.target.closest<HTMLButtonElement>('[data-tour-tab]') : null;
+      if (button) {
+        menuTouch = { id: point.identifier, x: point.clientX, y: point.clientY, button,
+          index: Array.from(container!.querySelectorAll('[data-tour-tab]')).indexOf(button) };
+        return;
+      }
+      if (!isActive() || excluded(event.target)) return;
       touch = { id: point.identifier, x: point.clientX, y: point.clientY, consumed: false, released: false };
     }
 
     function onTouchMove(event: TouchEvent) {
+      if (menuTouch) {
+        const point = Array.from(event.touches).find((point) => point.identifier === menuTouch?.id);
+        // Keep native scrolling; a real swipe must never become a tab selection,
+        // even if the finger subsequently returns to its starting position.
+        if (event.touches.length !== 1 || !point
+          || Math.hypot(point.clientX - menuTouch.x, point.clientY - menuTouch.y) >= TOUCH_INTENT_PX) menuTouch = null;
+        return;
+      }
       if (!touch || touch.released || event.defaultPrevented || !event.cancelable) return;
       if (event.touches.length !== 1) { touch = null; return; }
       const point = Array.from(event.touches).find((point) => point.identifier === touch?.id);
@@ -187,6 +205,18 @@ export function useAppTourGestures(options: Options) {
     }
 
     function onTouchEnd(event: TouchEvent) {
+      const tap = menuTouch;
+      menuTouch = null;
+      if (tap && !event.defaultPrevented && !event.touches.length) {
+        const point = Array.from(event.changedTouches).find((point) => point.identifier === tap.id);
+        if (point && tap.button.contains(document.elementFromPoint(point.clientX, point.clientY))) {
+          // A small native pan can cancel click while still ending inside the
+          // same tab. Complete that mobile tap here; suppress a compatibility
+          // click when one could still be generated, so selection happens once.
+          if (event.cancelable) event.preventDefault();
+          latest.current.navigate(tap.index, true);
+        }
+      }
       if (!event.touches.length) touch = null;
     }
     function releaseDesktopWheel() {
@@ -198,12 +228,12 @@ export function useAppTourGestures(options: Options) {
         wheelDistance = 0;
       }
     }
-    function reset() { heldKeys.clear(); touch = null; wheelTime = wheelChanged = -Infinity; wheelOwned = false; }
+    function reset() { heldKeys.clear(); touch = null; menuTouch = null; wheelTime = wheelChanged = -Infinity; wheelOwned = false; }
 
     container.addEventListener("wheel", onWheel, { passive: false });
     container.addEventListener("touchstart", onTouchStart, { passive: true });
     container.addEventListener("touchmove", onTouchMove, { passive: false });
-    container.addEventListener("touchend", onTouchEnd, { passive: true });
+    container.addEventListener("touchend", onTouchEnd, { passive: false });
     container.addEventListener("touchcancel", reset, { passive: true });
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);

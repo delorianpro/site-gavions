@@ -9,6 +9,7 @@ import type { NarrativeSnapshot } from "@/lib/na-pratica/controller";
 import { endingStart, flowEvidence, media, phoneScene } from "@/lib/na-pratica/timeline";
 import { gestureAt, type GestureScene } from "@/lib/na-pratica/gestures";
 import { NativeNotification } from "./NativeNotification";
+import { WhatsAppMessage } from "./WhatsAppMessage";
 import home from "@/components/app-preview/screens/HeroScreen.module.css";
 import styles from "./NarrativePhone.module.css";
 
@@ -26,10 +27,11 @@ type Props = {
   onSeek: (time: number) => void;
   onSpeed: (speed: number) => void;
   onMute: (muted: boolean) => void;
-  focus?: {kind: "notification" | "photo"; source: number} | null;
+  onLightsChange: (on: boolean) => void;
+  focus?: {kind: "notification" | "whatsapp"; source: number} | null;
 };
 
-export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, onToggle, onSeek, onSpeed, onMute, focus }: Props) {
+export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, onToggle, onSeek, onSpeed, onMute, onLightsChange, focus }: Props) {
   const screen = useRef<HTMLDivElement>(null);
   const homePhoto = useRef<HTMLImageElement>(null);
   const [photoOrigin, setPhotoOrigin] = useState({ left: 9, top: 135, width: 24 });
@@ -71,7 +73,7 @@ export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, on
   const chatEntry = state.reduced ? 1 : smooth(elapsed / .65);
   const vibration = !state.reduced && notificationAge >= 0 && notificationAge < .6 ? Math.sin(notificationAge * 65) * (1 - notificationAge / .6) * 1.5 : 0;
   const sirenActive = state.scene.equipment === "active";
-  const lightsOn = state.scene.equipment !== "protected";
+  const lightsOn = state.lightsOverride?.on ?? state.scene.equipment !== "protected";
   const escape = phoneScene("escape");
   const escapeProgress = state.scene.id === "escape" ? clamp(state.mediaTime / (83 / 24)) : state.scene.id === "escape-clear" ? 1 : 0;
   const tell = (text: string) => setFeedback({ scene: state.scene.id, version: state.sceneVersion, text });
@@ -120,22 +122,13 @@ export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, on
         <div ref={screen} className={styles.screen} style={{ filter: mode === "notification" ? `brightness(${.4 + banner * .6})` : undefined }}>
           <div className={styles.statusBar} aria-hidden="true"><span>02:14</span><span><Icon name="signal" /><span>4G</span><svg viewBox="0 0 28 16"><rect x="1" y="2" width="23" height="12" rx="3" /><path d="M27 6v4M4 5h17v6H4Z" /></svg></span></div>
           <div className={styles.lockScreen} hidden={mode !== "notification" && mode !== "whatsapp"} aria-hidden={mode !== "notification"} style={{ opacity: mode === "whatsapp" ? 1-chatEntry : 1 }}>
-            <Icon name="lock" /><p className={styles.lockTime}>02:14</p><p className={styles.lockLabel}>Empresa Modelo</p>
+            <Icon name="lock" /><p className={styles.lockTime}>02:14</p><p className={styles.lockLabel}>Galpão Central</p>
             <NativeNotification style={{ opacity: banner*(focus?.kind==="notification"?focus.source:1), transform: state.reduced ? "none" : `translateY(${(1-banner)*-28}px)` }} />
           </div>
           <div className={styles.whatsapp} hidden={mode !== "whatsapp" && mode !== "opening-home"} inert={mode === "opening-home"} aria-hidden={mode === "opening-home"} style={{ opacity: mode === "opening-home" ? 1 - opening : chatEntry }}>
             <header className={styles.waHeader}><Icon name="back" /><span className={styles.waAvatar}><BrandImage variant="icon" alt="" /></span><span><strong>Gavions</strong><small>Mensagem de segurança</small></span><Icon name="video" /><svg className={styles.waSystemIcon} viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 1.9Z" /></svg><b aria-hidden="true">⋮</b></header>
             <div className={styles.waDate}>Hoje</div>
-            <div className={styles.message} data-whatsapp-message="">
-              <div className={styles.messagePhotoSpace} />
-              <div className={styles.messageText}>
-                <strong>🚨 ALERTA DE DETECÇÃO 🚨</strong>
-                <p>O sistema detectou pessoa em Empresa Modelo.</p>
-                <p>📹 <strong>Câmera:</strong> Entrada principal<br />⏰ <strong>Horário:</strong> 02:14</p>
-                <p>🔗 <strong>Painel:</strong> <button type="button" onClick={openDemo} title="Abre somente o player desta demonstração" data-demo-occurrence-link="" style={targetStyle("whatsapp")} data-demo-target={targetAt("whatsapp")} data-demo-pressed={pressedAt("whatsapp")}>Acessar ocorrência{tapAt("whatsapp")}</button></p>
-                <time>02:14</time>
-              </div>
-            </div>
+            <WhatsAppMessage onOpen={openDemo} actionStyle={targetStyle("whatsapp")} target={targetAt("whatsapp")} pressed={pressedAt("whatsapp")} style={{opacity:focus?.kind==="whatsapp"?focus.source:1}}>{tapAt("whatsapp")}</WhatsAppMessage>
             <div className={styles.waComposer} aria-hidden="true"><span>☺</span><span>Mensagem</span><svg className={styles.waSystemIcon} viewBox="0 0 24 24"><path d="m21 11-8 8a6 6 0 0 1-9-9l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8" /></svg><Icon name="camera" /><span className={styles.microphone}><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3" /><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8" /></svg></span></div>
           </div>
           <div ref={player} className={styles.eventPlayer} data-event-player="" data-visible={mode === "player" || mode === "opening" || mode === "returning-home"} inert={mode !== "player" && mode !== "opening"} aria-hidden={mode !== "player" && mode !== "opening"}
@@ -147,11 +140,11 @@ export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, on
             <div className={styles.playerViewport} ref={viewport}>
               <video ref={videoRef} muted playsInline preload="none" width="1280" height="720" poster={active ? media.photo : undefined} aria-label="Vídeo demonstrativo da ocorrência na Entrada principal" />
               {state.scene.kind === "image" && state.scene.presentation === "phone" && <Image src={state.scene.src} width={1280} height={720} unoptimized loading="eager" alt={state.scene.alt} data-player-image="" />}
-              <span className={styles.videoStamp} aria-hidden="true">Empresa Modelo · 02:14</span>
+              <span className={styles.videoStamp} aria-hidden="true">Galpão Central · 02:14</span>
             </div>
             <div className={styles.playerTools}>
-              <button ref={playControl} type="button" className={styles.bluePlay} style={targetStyle("playback")} data-demo-target={targetAt("playback")} data-demo-pressed={pressedAt("playback")} aria-label={mediaPlaying ? "Pausar vídeo da ocorrência" : "Reproduzir vídeo da ocorrência"} onClick={togglePlayer}>{mediaPlaying ? <span aria-hidden="true">Ⅱ</span> : <Icon name="play" />}{tapAt("playback")}</button>
-              <button type="button" aria-label={`Velocidade do vídeo: ${state.speed} vezes`} onClick={() => onSpeed(state.speed === 1 ? 1.5 : state.speed === 1.5 ? 2 : state.speed === 2 ? .5 : 1)}><span aria-hidden="true">◴</span>{state.speed}x</button>
+              <button ref={playControl} type="button" className={styles.bluePlay} style={targetStyle("playback")} data-demo-target={targetAt("playback")} data-demo-pressed={pressedAt("playback")} aria-label={mediaPlaying ? "Pausar vídeo da ocorrência" : "Reproduzir vídeo da ocorrência"} onClick={togglePlayer}>{mediaPlaying ? <svg viewBox="0 0 24 24" aria-hidden="true" data-player-pause=""><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg> : <Icon name="play" />}{tapAt("playback")}</button>
+              <button type="button" aria-label={`Velocidade do vídeo: ${state.speed} vezes`} onClick={() => onSpeed(state.speed === 1 ? 1.5 : state.speed === 1.5 ? 2 : state.speed === 2 ? .5 : 1)}><Icon name="clock" />{state.speed}x</button>
               <a href={media.export} download="Gavions-Empresa-Modelo-0214.mp4" title="Baixar trecho demonstrativo em MP4"><Icon name="download" />Baixar</a>
               <button type="button" aria-label="Capturar imagem da ocorrência" onClick={capture}><Icon name="camera" /></button>
               <button type="button" aria-label={state.muted ? "Ativar áudio do vídeo demonstrativo" : "Silenciar áudio do vídeo demonstrativo"} onClick={() => { onMute(!state.muted); tell("O arquivo demonstrativo não contém faixa de áudio."); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z" />{state.muted ? <path d="m17 9 5 6m0-6-5 6" /> : <path d="M17 8a7 7 0 0 1 0 8" />}</svg></button>
@@ -170,16 +163,19 @@ export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, on
               <div className={styles.timelineLegend}><span><i />Alerta</span><span><i />Movimento</span></div>
             </div>
           </div>
-          {(mode === "whatsapp" || mode === "opening-home" || mode === "opening") && active && <div className={styles.sharedPhoto} data-whatsapp-photo={mode === "whatsapp" ? "" : undefined} style={mode === "opening" ? { left: `${photoOrigin.left * (1-opening)}cqw`, top: `${photoOrigin.top + (28-photoOrigin.top)*opening}cqw`, width: `${photoOrigin.width + (100-photoOrigin.width)*opening}cqw`, borderRadius: `${2*(1-opening)}cqw` } : { left: "9cqw", top: "35cqw", width: "84cqw", borderRadius: "2cqw", opacity: mode === "opening-home" ? 1-opening : chatEntry*(focus?.kind==="photo"?focus.source:1) }}><Image src={media.photo} width={1280} height={720} unoptimized loading="eager" alt="Pessoa no portão da Empresa Modelo, quadro extraído da ocorrência às 02:14" /></div>}
+          {(mode === "whatsapp" || mode === "opening-home" || mode === "opening") && active && <div className={styles.sharedPhoto} data-whatsapp-photo={mode === "whatsapp" ? "" : undefined} style={mode === "opening" ? { left: `${photoOrigin.left * (1-opening)}cqw`, top: `${photoOrigin.top + (28-photoOrigin.top)*opening}cqw`, width: `${photoOrigin.width + (100-photoOrigin.width)*opening}cqw`, borderRadius: `${2*(1-opening)}cqw` } : { left: "9cqw", top: "35cqw", width: "84cqw", borderRadius: "2cqw", opacity: mode === "opening-home" ? 1-opening : chatEntry*(focus?.kind==="whatsapp"?focus.source:1) }}><Image src={media.photo} width={1280} height={720} unoptimized loading="eager" alt="Pessoa no portão do Galpão Central, quadro extraído da ocorrência às 02:14" /></div>}
           <div className={`${home.app} ${styles.home}`} hidden={mode !== "home" && mode !== "opening-home" && mode !== "opening" && mode !== "returning-home"} aria-hidden={mode === "opening"} inert={mode === "opening"} style={{ opacity: mode === "opening-home" || mode === "returning-home" ? opening : mode === "opening" ? 1-opening : 1, transform: (mode === "opening-home" || mode === "returning-home") && !state.reduced ? `translateY(${(1-opening)*12}px) scale(${.94+opening*.06})` : undefined }} data-occurrence-home="" data-siren-active={sirenActive} data-lights-on={lightsOn}>
-            <header className={home.header}><div className={home.brandRow}><BrandImage variant="name" alt="Gavions" /><span className={home.avatar}>E</span></div><div className={home.locationRow}><span className={home.locationIcon}><Icon name="map" /></span><span className={home.location}>Empresa Modelo<Icon name="chevron" /></span></div></header>
+            <header className={home.header}><div className={home.brandRow}><BrandImage variant="name" alt="Gavions" /><span className={home.avatar}>E</span></div><div className={home.locationRow}><span className={home.locationIcon}><Icon name="map" /></span><span className={home.location}>Galpão Central<Icon name="chevron" /></span></div></header>
             <div className={home.body}>
-              {sirenActive ? <div className={styles.activeAlert} data-active-alert=""><span className={styles.alertEmblem}><Icon name="bell" /></span><span><Icon name="alert" />ALERTA DE SEGURANÇA</span><h3>Sirene disparada<br />no seu imóvel!</h3><small><Icon name="clock" />Disparada às 02:14</small><button ref={silenceControl} type="button" style={targetStyle("home-alert")} data-demo-target={targetAt("home-alert")} data-demo-pressed={pressedAt("home-alert")} aria-disabled={!flowEvidence.silenceProcedureVerified} onClick={() => { if (flowEvidence.silenceProcedureVerified) { pendingFocus.current = "lights"; onSeek(phoneScene(state.playing && !state.reduced ? "silence-alert" : "alert-closed").start); } }}><Icon name="bell" />Silenciar alerta{tapAt("home-alert")}</button></div> : <div className={home.protectionCard} data-protection-card=""><div className={home.protectionTop}><span className={`${home.protectionState} ${styles.homeProtectionState}`}><span className={home.statusDot} />Protegendo</span><span className={`${home.automatic} ${styles.homeAutomatic}`}><Icon name="zap" />Automático</span></div><span className={home.protectionEmblem}><Icon name="shield" /></span><p className={`${home.protectionTitle} ${styles.homeProtectionTitle}`}>Protegendo <strong>5 áreas</strong><br />em Empresa Modelo agora</p><p className={`${home.activeHours} ${styles.homeActiveHours}`}><Icon name="clock" />Monitoramento inteligente ativo</p><div className={styles.homeMetrics}><span><b>5</b>CÂMERAS</span><span><b>1</b>ALERTA</span><span><b>1,92 M</b>ANÁLISES</span></div></div>}
+              {sirenActive ? <div className={styles.activeAlert} data-active-alert=""><span className={styles.alertEmblem}><Icon name="bell" /></span><span><Icon name="alert" />ALERTA DE SEGURANÇA</span><h3>Sirene disparada<br />no seu imóvel!</h3><small><Icon name="clock" />Disparada às 02:14</small><button ref={silenceControl} type="button" style={targetStyle("home-alert")} data-demo-target={targetAt("home-alert")} data-demo-pressed={pressedAt("home-alert")} aria-disabled={!flowEvidence.silenceProcedureVerified} onClick={() => { if (flowEvidence.silenceProcedureVerified) { pendingFocus.current = "lights"; onSeek(phoneScene(state.playing && !state.reduced ? "silence-alert" : "alert-closed").start); } }}><Icon name="bell" />Silenciar alerta{tapAt("home-alert")}</button></div> : <div className={home.protectionCard} data-protection-card=""><div className={home.protectionTop}><span className={`${home.protectionState} ${styles.homeProtectionState}`}><span className={home.statusDot} />Protegendo</span><span className={`${home.automatic} ${styles.homeAutomatic}`}><Icon name="zap" />Automático</span></div><span className={home.protectionEmblem}><Icon name="shield" /></span><p className={`${home.protectionTitle} ${styles.homeProtectionTitle}`}>Protegendo <strong>5 áreas</strong><br />no Galpão Central agora</p><p className={`${home.activeHours} ${styles.homeActiveHours}`}><Icon name="clock" />Monitoramento inteligente ativo</p><div className={styles.homeMetrics}><span><b>5</b>CÂMERAS</span><span><b>1</b>ALERTA</span><span><b>1,92 M</b>ANÁLISES</span></div></div>}
               <div className={home.actions}>
-                <button ref={lightsControl} type="button" style={targetStyle("alert-closed")} data-demo-target={targetAt("alert-closed")} data-demo-pressed={pressedAt("alert-closed")} className={`${home.actionCard} ${styles.homeActionCard} ${lightsOn ? styles.lightsOn : home.lightsOff}`} onClick={() => { if (lightsOn && !sirenActive) onSeek(phoneScene(state.playing && !state.reduced ? "lights-off" : "protected").start); else if (!lightsOn) tell("Refletores desligados. O monitoramento permanece ativo."); }} aria-label={lightsOn ? "Desligar refletores nesta demonstração" : "Refletores desligados"} data-lights-control=""><span className={lightsOn ? styles.lightIcon : home.bulbOff}><Icon name="bulb" /></span><span>Refletores<br />{lightsOn ? "ligados" : "desligados"}</span>{tapAt("alert-closed")}</button>
+                <button ref={lightsControl} type="button" style={targetStyle("alert-closed")} data-demo-target={targetAt("alert-closed")} data-demo-pressed={pressedAt("alert-closed")} className={`${home.actionCard} ${styles.homeActionCard} ${lightsOn ? styles.lightsOn : home.lightsOff}`} onClick={() => { if (sirenActive) return; if (lightsOn && !state.lightsOverride) onSeek(phoneScene(state.playing && !state.reduced ? "lights-off" : "protected").start); else onLightsChange(!lightsOn); }} aria-label={lightsOn ? "Desligar refletores nesta demonstração" : "Ligar refletores nesta demonstração"} aria-pressed={lightsOn} data-lights-control=""><span className={lightsOn ? styles.lightIcon : home.bulbOff}><Icon name="bulb" /></span><span>Refletores<br />{lightsOn ? "ligados" : "desligados"}</span>{tapAt("alert-closed")}</button>
                 <span className={`${home.actionCard} ${styles.homeActionCard}`}><Icon name="video" /><span>5 câmeras</span></span><span className={`${home.actionCard} ${styles.homeActionCard}`}><Icon name="bell" /><span>Alertas</span></span>
               </div>
-              <div className={styles.lastAlert}><span>ÚLTIMOS ALERTAS</span><button ref={occurrenceControl} type="button" style={targetStyle("home-entry")} data-demo-target={targetAt("home-entry")} data-demo-pressed={pressedAt("home-entry")} onClick={openOccurrence} aria-label="Abrir ocorrência: Pessoa detectada na Entrada principal às 02:14" data-open-occurrence="">{active && <Image ref={homePhoto} src={media.photo} width={1280} height={720} unoptimized loading="eager" alt="" />}<span><strong>Pessoa detectada</strong><small>Entrada principal · 02:14</small></span>{sirenActive ? <Icon name="clock" /> : <Icon name="check" />}{tapAt("home-entry")}</button></div>
+              <div className={styles.lastAlert}><span>ÚLTIMOS ALERTAS</span><button ref={occurrenceControl} type="button" style={targetStyle("home-entry")} data-demo-target={targetAt("home-entry")} data-demo-pressed={pressedAt("home-entry")} onClick={openOccurrence} aria-label="Abrir ocorrência: Pessoa detectada na Entrada principal às 02:14" data-open-occurrence="">{active && <Image ref={homePhoto} src={media.photo} width={1280} height={720} unoptimized loading="eager" alt="" />}<span><strong>Pessoa detectada</strong><small>Entrada principal · 02:14</small></span>{sirenActive ? <Icon name="clock" /> : <Icon name="check" />}{tapAt("home-entry")}</button>
+                <div className={styles.alertExample} data-example-alert=""><span className={styles.alertThumbnail} data-view="person">{active && <Image src={media.photo} width={1280} height={720} unoptimized loading="eager" alt="" />}</span><span><strong>Pessoa detectada</strong><small>Entrada lateral · 01:52</small></span><Icon name="check" /></div>
+                <div className={styles.alertExample} data-example-alert=""><span className={styles.alertThumbnail} data-view="access">{active && <Image src={media.closedPreview} width={1279} height={720} unoptimized loading="eager" alt="" />}</span><span><strong>Veículo detectado</strong><small>Acesso de serviço · 01:36</small></span><Icon name="check" /></div>
+              </div>
             </div>
             <div className={home.navigation}>{nav.map((item,i) => <span key={item.label} className={i===0?home.selected:undefined}><Icon name={item.icon} />{item.label}</span>)}<span><b className={home.accountAvatar}>E</b>Conta</span></div>
           </div>
@@ -207,6 +203,6 @@ function samePhoneFrame(previous: Props, next: Props) {
   if(previous.focus?.kind!==next.focus?.kind || previous.focus?.source!==next.focus?.source)return false;
   if (!a.scene.presentation && !b.scene.presentation) return true;
   if (a.sceneVersion !== b.sceneVersion || a.loading !== b.loading || a.playing !== b.playing
-    || a.reduced !== b.reduced || a.speed !== b.speed || a.muted !== b.muted || a.mediaTime !== b.mediaTime) return false;
+    || a.reduced !== b.reduced || a.speed !== b.speed || a.muted !== b.muted || a.mediaTime !== b.mediaTime || a.lightsOverride !== b.lightsOverride) return false;
   return !hasPhoneAnimation(a) && !hasPhoneAnimation(b);
 }

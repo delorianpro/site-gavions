@@ -30,7 +30,7 @@ try{
         const c=byId(id);
         check(`stale source frames cannot reveal ${id}`,captionAt(c.start+.5,false,0)===null&&captionAt(c.start+.5,true,0)===null);
     }
-    for(const [width,height,fallback] of [[1440,900,false],[390,844,true]]){
+    for(const [width,height,fallback] of [[1440,900,false],[390,844,true]].filter(([width])=>!process.env.QA_SYNC_VIEW||(process.env.QA_SYNC_VIEW==='mobile'?width===390:width===1440))){
         const label=`${width}-${fallback?'fallback':'frames'}`;
         const sid=await h.createPage(label,{width,height,mobile:width<768,readOnly:true,extraInit:fallback?'HTMLVideoElement.prototype.requestVideoFrameCallback=undefined;':''});
         await h.evaluate(sid,"document.querySelector('[data-narrative]').scrollIntoView({block:'center',behavior:'instant'})");
@@ -75,11 +75,12 @@ try{
         await seek(sid,0);
         const samples=[];
         await h.evaluate(sid,"document.querySelector('[data-narrative-play]').click()");
-        while(true){const sample=await read(sid);samples.push({...sample,observedAt:Date.now()});if(sample.time>=duration-.001&&!sample.playing)break;await sleep(35);if(samples.length>6000)throw new Error('Narrative playback did not complete');}
-        check(`normal playback never anticipates visible source actions / ${label}`,samples.every(s=>s.loading?!s.caption:s.caption==='detection'?s.tracking&&s.presented>=sourceEvents.detection:s.caption==='siren'?s.red>10&&s.waves>0&&s.presented>=sourceEvents.sirenWaves:s.caption==='floodlight'?s.light>10&&s.presented>=sourceEvents.floodlight:true));
+        // Sample faster than the shortest transition without starving video decoding.
+        while(true){const sample=await read(sid);samples.push({...sample,observedAt:Date.now()});if(sample.time>=duration-.001&&!sample.playing)break;await sleep(80);if(samples.length>3000)throw new Error('Narrative playback did not complete');}
+        await writeFile(`${output}/${label}-playback.json`,JSON.stringify(samples,null,2));
+        check(`normal playback never anticipates visible source actions / ${label}`,samples.every(s=>s.loading?!s.caption:s.caption==='detection'?s.tracking&&s.presented>=sourceEvents.detection:s.caption==='siren'?s.red>10&&s.waves>0&&s.presented>=sourceEvents.sirenWaves:s.caption==='floodlight'?s.light>10&&s.presented>=sourceEvents.floodlight:true),samples.filter(s=>s.loading?!!s.caption:s.caption==='detection'?!s.tracking||s.presented<sourceEvents.detection:s.caption==='siren'?s.red<=10||s.waves<=0||s.presented<sourceEvents.sirenWaves:s.caption==='floodlight'?s.light<=10||s.presented<sourceEvents.floodlight:false).slice(0,8));
         check(`all physical action captions appear during normal playback / ${label}`,['detection','siren','floodlight'].every(id=>samples.some(s=>s.caption===id&&s.opacity>.5)));
         check(`all scenes complete in normal playback / ${label}`,timeline.every(scene=>samples.some(s=>s.scene===scene.id)));
-        await writeFile(`${output}/${label}-playback.json`,JSON.stringify(samples,null,2));
         await h.evaluate(sid,"document.querySelector('[data-narrative-play]').click()");
         await h.send('Page.close',{},sid);
     }

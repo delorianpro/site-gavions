@@ -1,11 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { NarrativeSnapshot } from "@/lib/na-pratica/controller";
 import { messageFocusAt } from "@/lib/na-pratica/focus";
-import { media } from "@/lib/na-pratica/timeline";
 import { NativeNotification } from "./NativeNotification";
+import { WhatsAppMessage } from "./WhatsAppMessage";
 import styles from "./MessageFocus.module.css";
 
 type Geometry = { x: number; y: number; width: number; height: number; targetX: number; targetY: number; targetWidth: number; targetHeight: number; layoutWidth: number; radius: number };
@@ -19,18 +18,21 @@ export function MessageFocus({ state, stage, fullscreen }: { state: NarrativeSna
   useLayoutEffect(()=>{
     const root=stage.current,node=target.current;
     if(!root||!kind||!node)return;
-    const source=root.querySelector<HTMLElement>(kind==="notification"?'[data-native-notification]':'[data-whatsapp-photo]');
+    const source=root.querySelector<HTMLElement>(kind==="notification"?'[data-native-notification]':'[data-whatsapp-message]');
     const phone=root.querySelector<HTMLElement>('[data-narrative-phone] [data-phone]');
     if(!source||!phone)return;
     const measure=()=>{
       const r=root.getBoundingClientRect(),origin=source.getBoundingClientRect(),p=phone.getBoundingClientRect();
       const w=root.clientWidth,h=root.clientHeight,portrait=h>w,short=!portrait&&h<340;
-      const x=portrait?16:p.right-r.left-root.clientLeft+(short?24:48);
+      const x=portrait||short&&kind==="whatsapp"?16:p.right-r.left-root.clientLeft+(short?24:48);
       const availableWidth=Math.max(80,w-x-(portrait?16:24));
       const maxHeight=Math.max(60,h-88);
-      const layoutWidth=kind==="notification"?Math.min(520,availableWidth):Math.min(662,availableWidth,maxHeight*16/9);
-      if(kind==="notification")node.style.width=`${layoutWidth}px`;
-      const naturalHeight=kind==="notification"?node.offsetHeight:layoutWidth*9/16;
+      const layoutWidth=Math.min(short&&kind==="whatsapp"?720:520,availableWidth);
+      node.dataset.focusLayout=short?"short":"full";
+      node.style.width=`${layoutWidth}px`;
+      node.style.setProperty("--focus-max-height",`${maxHeight}px`);
+      node.style.setProperty("--focus-photo-height",`${Math.min(layoutWidth*9/16,maxHeight*.42)}px`);
+      const naturalHeight=node.offsetHeight;
       const fit=Math.min(1,maxHeight/naturalHeight);
       const targetWidth=layoutWidth*fit,targetHeight=naturalHeight*fit;
       const targetY=Math.max(12,(h-56-targetHeight)/2);
@@ -46,9 +48,8 @@ export function MessageFocus({ state, stage, fullscreen }: { state: NarrativeSna
   const p=pose.progress,g=geometry;
   const width=g?mix(g.width,g.targetWidth,p):0,height=g?mix(g.height,g.targetHeight,p):0;
   return <div className={styles.focus} data-message-focus={pose.kind} data-focus-progress={p.toFixed(4)} aria-hidden="true" style={{left:g?mix(g.x,g.targetX,p):0,top:g?mix(g.y,g.targetY,p):0,width,height,opacity:g?1:0,borderRadius:g?mix(g.radius*(g.width/g.targetWidth),g.radius,p):0}}>
-    {pose.kind==="notification"?<div ref={target} className={styles.native} style={{width:g?.layoutWidth??320,transform:g?`scale(${width/g.layoutWidth})`:'none',opacity:pose.content}}><NativeNotification expanded style={{margin:0,width:'100%'}} /></div>:<div ref={target} className={styles.photo}>
-      <Image src={media.photo} width={1280} height={720} unoptimized loading="eager" alt="" />
-      <span style={{opacity:pose.content}}>Empresa Modelo · Entrada principal · 02:14</span>
-    </div>}
+    <div ref={target} className={pose.kind==="notification"?styles.native:styles.whatsapp} style={{width:g?.layoutWidth??320,transform:g?`scale(${width/g.layoutWidth})`:'none',opacity:pose.content}}>
+      {pose.kind==="notification"?<NativeNotification expanded style={{margin:0,width:'100%'}} />:<WhatsAppMessage expanded style={{margin:0,width:'100%'}} />}
+    </div>
   </div>;
 }

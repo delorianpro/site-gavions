@@ -206,7 +206,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
         // anchoring add its height to a restored document position.
         if (firstMeasurement) window.scrollTo({ top: scrollPosition, behavior: "instant" });
         if (!firstMeasurement && wasPinned
-          && (previous.start !== start || previous.step !== step || !previous.mobile)) {
+          && (Math.abs(previous.start - start) > .5 || previous.step !== step || !previous.mobile)) {
           const progress = previous.mobile ? mobileProgress.current : active + .5;
           pendingScroll.current = null;
           window.scrollTo({ top: start + progress * step, behavior: "instant" });
@@ -319,6 +319,12 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
     if (pendingDesktopExpansion.current && window.scrollY >= start - 1 && window.scrollY <= start + travel + 1) {
       pendingDesktopExpansion.current = false;
       ensureExpanded();
+    }
+    // A state commit can remeasure before the scroll event updates these refs.
+    // Rebase real geometry changes from the requested mobile step immediately.
+    if (enabled && mobile) {
+      mobileProgress.current = index + .5;
+      mobilePinned.current = true;
     }
     setExplored(true);
     activate(index);

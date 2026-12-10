@@ -22,7 +22,7 @@ try{
     for(const id of gestureScenes){const scene=phoneScene(id),time=scene.end-gestureDuration+.55;
         check(`scene boundaries and reduced motion / ${id}`,gestureAt(time,true,scene)===null&&gestureAt(scene.start,false,scene)===null&&gestureAt(scene.end,false,scene)===null);
     }
-    for(const [width,height] of [[1440,900],[1366,600],[1366,540],[768,1024],[390,844],[320,568],[844,390],[740,390]]){
+    for(const [width,height] of process.env.QA_QUICK?[[1440,900],[390,844],[320,568],[740,390]]:[[1440,900],[1366,600],[1366,540],[768,1024],[390,844],[320,568],[844,390],[740,390]]){
         const label=`${width}x${height}`,sid=await h.createPage(label,{width,height,mobile:width<768||height<500,readOnly:true});
         await h.evaluate(sid,"(()=>{const s=document.querySelector('[data-narrative]');scrollTo({top:s.getBoundingClientRect().top+scrollY-document.querySelector('[data-header]').getBoundingClientRect().height-12,behavior:'instant'})})()");
         await waitUntil(()=>h.evaluate(sid,"document.querySelector('[data-narrative]').dataset.playing==='true'"),'autoplay');

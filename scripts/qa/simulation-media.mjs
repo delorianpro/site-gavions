@@ -13,7 +13,7 @@ const inside=(a,b)=>a.left>=b.left-.5&&a.right<=b.right+.5&&a.top>=b.top-.5&&a.b
 const overlap=(a,b)=>a&&b&&a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
 const equal=(a,b)=>['x','y','width','height'].every(k=>Math.abs(a[k]-b[k])<.15);
 try{
- for(const [width,height] of [[1440,900],[1366,600],[1366,540],[1280,600],[1080,800],[768,1024],[390,844],[320,568],[844,390],[740,390]]){
+ for(const [width,height] of process.env.QA_QUICK?[[1440,900],[390,844],[320,568],[740,390]]:[[1440,900],[1366,600],[1366,540],[1280,600],[1080,800],[768,1024],[390,844],[320,568],[844,390],[740,390]]){
   const label=`${width}x${height}`,sid=await h.createPage(label,{width,height,mobile:width<768||height<500,reduced:true,readOnly:true});
   await h.evaluate(sid,"(()=>{const s=document.querySelector('[data-narrative]');scrollTo({top:s.getBoundingClientRect().top+scrollY-document.querySelector('[data-header]').getBoundingClientRect().height-12,behavior:'instant'})})()");await sleep(200);
   await seek(sid,phoneScene('whatsapp').start+.8);const simple=await h.evaluate(sid,geometry),beforeSimple=baseline.find(b=>b.width===width&&b.height===height&&b.id==='whatsapp');

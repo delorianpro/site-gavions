@@ -1,7 +1,7 @@
 .section { font-family: var(--practice-body), sans-serif; }
 .heading { text-align: center; max-width: 880px; margin: 0 auto 40px; }
 .heading h2 { font-family: var(--practice-title), sans-serif; font-weight: 600; line-height: 1.16; letter-spacing: -.035em; }
-.stage { width: min(100%, calc((100svh - var(--player-header, 72px) - 32px) * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto; position: relative; isolation: isolate; overflow: hidden; border-radius: 20px; border: 1px solid var(--line-2); background: #060a09; box-shadow: 0 35px 85px -45px #000; container-type: inline-size; }
+.stage { width: min(100%, calc((100svh - var(--player-header, 72px) - 32px) * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto; position: relative; isolation: isolate; overflow: hidden; border-radius: 20px; border: 1px solid var(--line-2); background: #060a09; box-shadow: 0 35px 85px -45px #000; container-type: inline-size; --narrative-size: clamp(1.25rem, 3.25cqw, 2.625rem); --narrative-weight: 600; --narrative-leading: 1.22; }
 .picture { position: absolute; inset: 0; }
 .cameraScene { position: absolute; z-index: 1; left: var(--camera-x, 0px); top: var(--camera-y, 0px); width: var(--camera-width, 100%); aspect-ratio: 16 / 9; }
 .phoneFit { position: absolute; z-index: 4; left: var(--phone-x, 0px); top: var(--phone-y, 0px); width: 360px; height: 756px; transform: scale(var(--phone-scale, .5)); transform-origin: 0 0; }
@@ -19,45 +19,45 @@
 .cameraMeta[hidden] { display: none; }
 .video, .sceneImage { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(0 8 5 / .38), transparent 18%, transparent 84%, rgb(0 8 5 / .72)); }
-.cameraMeta { position: absolute; inset: 24px 28px auto; display: flex; justify-content: space-between; gap: 12px; color: #f0f5f2; font-size: .875rem; font-weight: 500; letter-spacing: .02em; text-shadow: 0 1px 8px #000; }
+.cameraMeta { position: absolute; inset: 24px 28px auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; color: #f0f5f2; font-size: .875rem; font-weight: 500; letter-spacing: .02em; text-shadow: 0 1px 4px #000, 0 2px 10px #0008; }
 .cameraName { color: #c2cec8; }
+.recordingTime { display: flex; align-items: center; gap: 10px; flex: none; white-space: nowrap; line-height: 1.2; }
+.recordingLabel { color: #dce4df; font-size: .75rem; font-weight: 500; }
+.recordingClock { display: flex; align-items: center; gap: 6px; filter: drop-shadow(0 1px 2px #000b); }
+.recordingClock svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .cameraMeta time { font-family: var(--practice-title), sans-serif; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .tracking { position: absolute; border: 1.5px solid #67f18d; border-radius: 2px; box-shadow: 0 0 0 1px rgb(0 0 0 / .22); pointer-events: none; }
 .tracking span { position: absolute; left: -1.5px; bottom: calc(100% + 5px); padding: 2px 7px; color: #a5ffbd; background: #062411; border: 1px solid #4dca72; border-radius: 3px; font-size: .875rem; line-height: 1.4; }
 .equipment { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke-width: 1.4; }
 .sirenMark { stroke: #ffc3b2; opacity: .85; }
 .lightMark { stroke: #ffedb1; opacity: .85; }
-.captionArea { position: absolute; z-index: 5; left: 63%; top: 24px; bottom: 82px; width: 32%; display: flex; align-items: flex-end; pointer-events: none; --shade-core: .64; --shade-mid: .46; }
-.phonePresentation .captionArea { align-items: center; --shade-core: .22; --shade-mid: .08; }
-.captionArea[data-lighting="bright"] { --shade-core: .9; --shade-mid: .78; }
-.caption, .parallelComposition { position: relative; isolation: isolate; transform-origin: left center; }
+.captionArea { position: absolute; z-index: 5; left: 63%; top: 24px; bottom: 82px; width: 32%; display: flex; align-items: flex-end; pointer-events: none; --shade-core: .56; --shade-mid: .28; }
+.phonePresentation .captionArea { align-items: center; --shade-core: .16; --shade-mid: .05; }
+.captionArea[data-lighting="bright"] { --shade-core: .78; --shade-mid: .38; }
+.caption, .parallelComposition { position: relative; isolation: isolate; box-sizing: border-box; width: 100%; padding: 8px 10px; text-align: center; transform-origin: center; }
 .caption { will-change: opacity, transform, filter; }
-.caption::before, .parallelComposition::before { content: ""; position: absolute; inset: -72px -110px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse closest-side, rgb(0 6 4 / var(--shade-core, .68)) 24%, rgb(0 6 4 / var(--shade-mid, .32)) 65%, rgb(0 6 4 / .1) 88%, transparent 100%); }
-.captionTitle { margin: 0; font-family: var(--practice-title), sans-serif; font-size: clamp(1.5rem, 3.25cqw, 2.625rem); font-weight: 600; line-height: 1.16; letter-spacing: -.025em; color: #fff; text-wrap: balance; text-shadow: 0 2px 7px rgb(0 0 0 / .48), 0 5px 22px rgb(0 0 0 / .24); }
-.description { display: grid; gap: .65em; }
-.captionDetail { margin: 0; color: #f5f7f5; font-family: var(--practice-body), sans-serif; font-size: clamp(1rem, 1.65cqw, 1.25rem); font-weight: 450; line-height: 1.6; text-shadow: 0 1px 5px rgb(0 0 0 / .7), 0 3px 14px rgb(0 0 0 / .35); }
+/* A feathered scrim follows the complete phrase, with no card or hard edge. */
+.caption::before, .parallelComposition::before { content: ""; position: absolute; inset: -28px -38px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse closest-side, rgb(0 6 4 / var(--shade-core, .56)) 10%, rgb(0 6 4 / var(--shade-mid, .24)) 58%, transparent 100%); filter: blur(8px); }
+.captionArea[data-lighting="bright"] .caption::before { inset: -44px -64px; background: radial-gradient(ellipse closest-side, rgb(0 6 4 / .78) 20%, rgb(0 6 4 / .58) 80%, transparent 100%); }
+.captionTitle, .captionDetail { margin: 0; font-family: var(--practice-title), sans-serif; font-size: var(--narrative-size); font-weight: var(--narrative-weight); line-height: var(--narrative-leading); letter-spacing: -.025em; color: #fff; text-wrap: balance; text-shadow: 0 2px 7px #0009, 0 4px 18px #0005; }
+.description { min-width: 0; }
 .typeWord { display: inline-block; white-space: pre; }
 .typePending { visibility: hidden; }
-/* Scene coordinates keep the calls beside the subject and below equipment. */
+/* Keep each physical cue near its reference throughout the phrase sequence. */
 .stage .captionArea[data-anchor] { bottom: auto; align-items: flex-start; }
-.captionArea[data-anchor] { --shade-core: .56; --shade-mid: .25; }
-.captionArea[data-anchor][data-lighting="bright"] { --shade-core: .72; --shade-mid: .44; }
-.captionArea[data-anchor] .caption::before { background: radial-gradient(ellipse closest-side, rgb(0 6 4 / var(--shade-core)), rgb(0 6 4 / var(--shade-mid)) 46%, transparent 100%); }
-.stage .captionArea[data-anchor="detection"] { left: calc(var(--camera-x) + var(--camera-width) * .49); top: calc(var(--camera-y) + var(--camera-width) * .31); width: calc(var(--camera-width) * .34); }
-.stage .captionArea[data-anchor="siren"] { left: calc(var(--camera-x) + var(--camera-width) * .055); top: calc(var(--camera-y) + var(--camera-width) * .255); width: calc(var(--camera-width) * .29); }
+.stage .captionArea[data-anchor="detection"] { left: calc(var(--camera-x) + var(--camera-width) * .49); top: calc(var(--camera-y) + var(--camera-width) * .29); width: calc(var(--camera-width) * .34); }
+.stage .captionArea[data-anchor="siren"] { left: calc(var(--camera-x) + var(--camera-width) * .045); top: calc(var(--camera-y) + var(--camera-width) * .255); width: calc(var(--camera-width) * .37); }
 .stage .captionArea[data-anchor="floodlight"] { left: calc(var(--camera-x) + var(--camera-width) * .66); top: calc(var(--camera-y) + var(--camera-width) * .235); width: calc(var(--camera-width) * .30); }
 .parallelArea { position: absolute; z-index: 5; left: calc(var(--camera-x) + var(--camera-width) * .045); top: calc(var(--camera-y) + var(--camera-width) * .265); width: calc(var(--camera-width) * .39); pointer-events: none; }
-.parallelComposition { display: grid; gap: 18px; --shade-core: .8; --shade-mid: .68; }
+.parallelComposition { display: grid; gap: 18px; --shade-core: .62; --shade-mid: .28; }
 .parallelDetection { grid-area: 1 / 1; align-self: center; }
-.parallelIcons { grid-area: 1 / 1; display: flex; justify-content: space-between; gap: 16px; color: #fff; }
-.parallelIcons > span { display: grid; justify-items: center; gap: 8px; font-size: .875rem; line-height: 1.4; text-shadow: 0 1px 6px #0009; }
-.parallelIcons svg { display: block; width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.parallelIcons { position: relative; isolation: isolate; grid-area: 1 / 1; display: flex; justify-content: space-between; gap: 16px; color: #fff; }
+.parallelIcons::before { content: ""; position: absolute; inset: -12px -14px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse, rgb(0 6 4 / .5) 20%, rgb(0 6 4 / .2) 65%, transparent 100%); filter: blur(6px); }
+.parallelIcons > span { display: grid; justify-items: center; gap: 8px; font-size: .875rem; font-weight: 600; line-height: 1.4; text-shadow: 0 1px 2px #000, 0 2px 8px #000b; }
+.parallelIcons svg { display: block; width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 2; filter: drop-shadow(0 1px 2px #000b) drop-shadow(0 0 5px #0006); }
 .parallelResponse { grid-area: 2 / 1; }
 .parallelResponse span { color: #9aefa8; }
-.parallelDetail { grid-area: 3 / 1; }
-.parallelDetection, .parallelDetail { position: relative; isolation: isolate; }
-.parallelDetection::before, .parallelDetail::before { content: ""; position: absolute; inset: -30px -72px; z-index: -1; background: radial-gradient(ellipse closest-side, rgb(0 6 4 / .6), rgb(0 6 4 / .48) 65%, transparent); }
-.parallelDetection::before { background: radial-gradient(ellipse closest-side, rgb(0 6 4 / .24), rgb(0 6 4 / .18) 65%, transparent); }
+.parallelDetail { grid-area: 1 / 1 / 3 / 2; align-self: center; }
 .controls { position: absolute; inset: auto 16px 10px; z-index: 10; display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .controls button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid rgb(255 255 255 / .16); border-radius: 50%; background: #0b1411; cursor: pointer; color: #f2fbf4; }
 .controls button:hover { background: #193324; border-color: #73d58a; }
@@ -75,33 +75,27 @@
 .noScript { position: relative; padding: 20px; background: #08150e; }
 
 @container (max-width: 900px) {
-  .captionTitle { font-size: clamp(1.125rem, 3.25cqw, 1.75rem); }
-  .captionDetail { font-size: 1rem; line-height: 1.5; }
   .parallelComposition { gap: 12px; }
   .parallelIcons { gap: 8px; }
-  .parallelIcons svg { width: 26px; height: 26px; }
-  .parallelArea { top: calc(var(--camera-y) + var(--camera-width) * .245); }
-  .captionArea[data-anchor][data-lighting="bright"] { --shade-core: .78; --shade-mid: .52; }
+  .parallelIcons svg { width: 30px; height: 30px; }
 }
 @media (max-width: 767px) and (orientation: portrait) {
   .heading { margin-bottom: 26px; }
   .heading h2 { font-size: clamp(1.65rem, 6.5vw, 2.15rem); }
   .stage { width: 100%; height: min(700px, calc(100svh - var(--player-header, 72px) - 104px - env(safe-area-inset-bottom, 0px))); aspect-ratio: auto; border-radius: 12px; }
 }
-.stage[data-layout="portrait"] .captionArea,
-.stage[data-layout="compact"] .captionArea { left: 16px; right: 16px; width: auto; top: auto; bottom: 68px; height: 200px; align-items: center; }
-.stage[data-layout="portrait"] .caption::before,
-.stage[data-layout="compact"] .caption::before { inset: -44px -56px; }
-.stage[data-layout="portrait"] .cameraMeta,
-.stage[data-layout="compact"] .cameraMeta { inset: 6px 8px auto; font-size: 10px; }
-.stage[data-layout="portrait"] .cameraName,
-.stage[data-layout="compact"] .cameraName { display: none; }
-.stage[data-layout="portrait"] .cameraMeta time,
-.stage[data-layout="compact"] .cameraMeta time { font-size: 12px; }
-.stage[data-layout="portrait"] .tracking span,
-.stage[data-layout="compact"] .tracking span { font-size: 10px; padding: 0 3px; bottom: calc(100% + 2px); }
-.phonePresentation[data-layout="compact"] .captionArea { left: 16px; right: 16px; top: auto; bottom: 68px; height: 100px; }
-.phonePresentation[data-layout="compact"] .captionTitle { font-size: 20px; }
+.stage:is([data-layout="portrait"], [data-layout="compact"]) { --narrative-size: clamp(1.25rem, 5.7cqw, 1.5rem); }
+.stage:is([data-layout="portrait"], [data-layout="compact"]) .captionArea { left: 16px; right: 16px; width: auto; top: auto; bottom: 68px; height: 200px; align-items: center; }
+.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .cameraMeta { inset: 6px 8px auto; gap: 12px; font-size: 10px; }
+.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .cameraName { display: none; }
+.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .recordingTime { gap: 6px; }
+.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .recordingLabel { font-size: 10px; }
+.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .cameraMeta time { font-size: 12px; }
+.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .recordingClock svg { width: 12px; height: 12px; }
+.stage[data-layout="compact"] .recordingTime { display: grid; justify-items: end; gap: 3px; }
+.stage:is([data-layout="compact"], [data-layout="short"]) .cameraMeta { inset: 4px 6px auto; }
+.stage:is([data-layout="portrait"], [data-layout="compact"]) .tracking span { font-size: 10px; padding: 0 3px; bottom: calc(100% + 2px); }
+.phonePresentation[data-layout="compact"] .captionArea { height: 112px; }
 
 @media (max-width: 640px) {
   .controls { inset: auto 10px 8px; gap: 8px; }
@@ -114,36 +108,21 @@
 @media (max-width: 767px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .stage { height: calc(100svh - var(--player-header, 72px) - 104px - env(safe-area-inset-bottom, 0px)); }
 }
+.stage[data-layout="short"] { --narrative-size: 1.125rem; }
 .stage[data-layout="short"] .captionArea { left: 41%; width: 55%; top: 12px; bottom: 68px; align-items: center; }
-.stage[data-layout="short"] .captionTitle { font-size: 18px; }
-.stage[data-layout="short"] .captionDetail { font-size: 16px; line-height: 1.35; }
-/* The existing media/phone geometry stays fixed; only typography responds. */
-.stage[data-layout="portrait"] .captionTitle,
-.stage[data-layout="compact"] .captionTitle { font-size: clamp(1.25rem, 5.7cqw, 1.5rem); }
-.stage[data-layout="portrait"] .captionDetail { font-size: clamp(1rem, 4.75cqw, 1.125rem); }
-.stage[data-layout="portrait"] .captionArea[data-anchor="detection"],
-.stage[data-layout="compact"] .captionArea[data-anchor="detection"] { left: calc(var(--camera-x) + var(--camera-width) * .51); top: calc(var(--camera-y) + var(--camera-width) * .29); width: calc(var(--camera-width) * .46); height: auto; right: auto; }
-.stage[data-layout="portrait"] .captionArea[data-anchor="siren"],
-.stage[data-layout="compact"] .captionArea[data-anchor="siren"] { left: calc(var(--camera-x) + var(--camera-width) * .035); top: calc(var(--camera-y) + var(--camera-width) * .29); width: calc(var(--camera-width) * .40); height: auto; right: auto; }
-.stage[data-layout="portrait"] .captionArea[data-anchor="floodlight"],
-.stage[data-layout="compact"] .captionArea[data-anchor="floodlight"] { left: calc(var(--camera-x) + var(--camera-width) * .66); top: calc(var(--camera-y) + var(--camera-width) * .26); width: calc(var(--camera-width) * .31); height: auto; right: auto; }
-.stage[data-layout="portrait"] .captionArea[data-anchor] .captionTitle,
-.stage[data-layout="compact"] .captionArea[data-anchor] .captionTitle { font-size: clamp(1rem, 4.8cqw, 1.25rem); line-height: 1.22; }
-.stage[data-layout="portrait"] .captionArea[data-anchor],
-.stage[data-layout="compact"] .captionArea[data-anchor] { bottom: auto; align-items: flex-start; --shade-core: .8; --shade-mid: .62; }
-.stage[data-layout="portrait"] .captionArea[data-anchor][data-lighting="bright"],
-.stage[data-layout="compact"] .captionArea[data-anchor][data-lighting="bright"] { --shade-core: .84; --shade-mid: .74; }
-.stage[data-layout="portrait"] .parallelArea,
-.stage[data-layout="compact"] .parallelArea { left: 20px; right: 20px; width: auto; top: auto; bottom: 84px; height: 184px; display: flex; align-items: center; }
-.stage[data-layout="portrait"] .parallelComposition,
-.stage[data-layout="compact"] .parallelComposition { width: 100%; gap: 14px; }
+/* On narrow screens, wider phrases sit just below their camera reference. */
+.stage:is([data-layout="portrait"], [data-layout="compact"]) .captionArea[data-anchor] { top: calc(var(--camera-y) + var(--camera-width) * .59); bottom: auto; height: auto; right: auto; align-items: flex-start; width: calc(var(--camera-width) * .62); }
+.stage:is([data-layout="portrait"], [data-layout="compact"]) .captionArea[data-anchor="siren"] { left: calc(var(--camera-x) + var(--camera-width) * .025); }
+.stage:is([data-layout="portrait"], [data-layout="compact"]) .captionArea:is([data-anchor="detection"], [data-anchor="floodlight"]) { left: calc(var(--camera-x) + var(--camera-width) * .355); }
+.stage[data-layout="compact"] .captionArea[data-anchor] { width: calc(var(--camera-width) * .82); }
+.stage[data-layout="compact"] .captionArea:is([data-anchor="detection"], [data-anchor="floodlight"]) { left: calc(var(--camera-x) + var(--camera-width) * .155); }
+.stage:is([data-layout="portrait"], [data-layout="compact"]) .parallelArea { left: 20px; right: 20px; width: auto; top: auto; bottom: 84px; height: 184px; display: flex; align-items: center; }
+.stage:is([data-layout="portrait"], [data-layout="compact"]) .parallelComposition { gap: 14px; }
 .stage[data-layout="short"] .captionArea[data-anchor] { left: 41%; width: 55%; top: 12px; bottom: 68px; height: auto; align-items: center; }
 .stage[data-layout="short"] .parallelArea { left: 41%; width: 55%; top: 12px; bottom: 68px; display: flex; align-items: center; }
 .stage[data-layout="short"] .parallelComposition { gap: 8px; }
 .stage[data-layout="short"] .parallelIcons > span { gap: 4px; }
-.stage[data-layout="short"] .parallelIcons svg { width: 22px; height: 22px; }
-.stage[data-layout="short"] .parallelComposition .captionTitle { font-size: 18px; }
-.stage[data-layout="short"] .parallelComposition .captionDetail { font-size: 16px; line-height: 1.35; }
+.stage[data-layout="short"] .parallelIcons svg { width: 26px; height: 26px; }
 @media (prefers-reduced-motion: reduce) { .caption { will-change: auto; } }
 
 /* Keep the balanced handset/text pair outside physical-media scenes. */
@@ -152,3 +131,35 @@
 .phonePresentation:is([data-layout="wide"], [data-layout="short"])[data-phone-preview="true"] .phoneFit:not(:fullscreen) { left: var(--paired-phone-x); }
 .phonePresentation:is([data-layout="wide"], [data-layout="short"])[data-phone-preview="true"] .physicalScene { left: var(--paired-x); top: var(--paired-media-y); width: var(--paired-media-width); }
 .phonePresentation:is([data-layout="wide"], [data-layout="short"])[data-phone-preview="true"] .captionArea { left: var(--paired-x); top: var(--paired-copy-y); bottom: auto; width: var(--paired-copy-width); height: var(--paired-copy-height); align-items: flex-start; }
+
+/* Only portrait phones use the vertical composition. The desktop variables,
+   camera, handset and message transition retain their approved geometry. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .stage {
+    height: calc(100svh - 24px - env(safe-area-inset-bottom, 0px));
+    max-height: 920px;
+    overflow-anchor: none;
+    --mobile-film-height: calc(var(--mobile-film-width) * .5625 + (var(--mobile-film-max-height) - var(--mobile-film-width) * .5625) * var(--mobile-fill, 0));
+    --mobile-source-width: calc(var(--mobile-film-height) * 16 / 9);
+    --mobile-pan-x: clamp(calc(var(--mobile-film-width) - var(--mobile-source-width)), calc(var(--mobile-film-width) * .5 - var(--mobile-source-width) * var(--mobile-focus, .5)), 0px);
+    --mobile-film-y: max(12px, calc((100% - 88px - var(--mobile-film-height) - 140px + 40px * var(--mobile-fill, 0)) / 2));
+    --mobile-caption-y: calc(var(--mobile-film-y) + var(--mobile-film-height) + 12px);
+  }
+  .stage[data-mobile-composition="portrait"] { --narrative-size: clamp(1.25rem, 6.2cqw, 1.65rem); }
+  .stage[data-mobile-composition="portrait"] .cameraScene { left: 12px; top: var(--mobile-film-y); width: var(--mobile-film-width); height: var(--mobile-film-height); aspect-ratio: auto; overflow: hidden; border-radius: 10px; }
+  .stage[data-mobile-composition="portrait"] :is(.video, .sceneImage, .equipment) { left: var(--mobile-pan-x); width: var(--mobile-source-width); }
+  .stage[data-mobile-composition="portrait"] .cameraMeta { left: 8px; right: auto; width: calc(var(--mobile-film-width) - 16px); top: 8px; }
+  .stage[data-mobile-composition="portrait"] .tracking { --person-left: calc(var(--mobile-source-width) * var(--mobile-person-x) + var(--mobile-pan-x)); --person-top: calc(var(--mobile-film-height) * var(--mobile-person-y)); --person-width: calc(var(--mobile-source-width) * var(--mobile-person-width)); --person-height: calc(var(--mobile-film-height) * var(--mobile-person-height)); }
+  .stage[data-mobile-composition="portrait"] .captionArea,
+  .stage[data-mobile-composition="portrait"] .captionArea[data-anchor] { left: 12px; right: 12px; width: auto; top: var(--mobile-caption-y); bottom: auto; height: 104px; align-items: flex-start; }
+  .stage[data-mobile-composition="portrait"] .caption::before { --shade-core: .16; --shade-mid: .05; }
+  .stage[data-mobile-composition="portrait"] .parallelArea { left: 12px; right: 12px; width: auto; top: var(--mobile-caption-y); bottom: auto; height: 140px; align-items: flex-start; }
+  .stage[data-mobile-composition="portrait"] .parallelComposition { gap: 12px; }
+  .stage[data-mobile-composition="portrait"].phonePresentation .captionArea { top: auto; bottom: 92px; height: 80px; align-items: center; }
+  .stage[data-mobile-composition="portrait"] .physicalScene { border: 1px solid #ffffff26; border-radius: 10px; box-shadow: 0 8px 22px #0006; }
+  .stage[data-mobile-composition="portrait"] .physicalScene > span { font-size: 9px; }
+  .stage[data-mobile-composition="portrait"] .controls { inset: auto 12px 8px; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px 44px; gap: 4px 8px; }
+  .stage[data-mobile-composition="portrait"] .controls button { width: 44px; height: 44px; grid-row: 2; }
+  .stage[data-mobile-composition="portrait"] .progress { grid-area: 1 / 1 / 2 / -1; width: 100%; height: 28px; }
+  .stage[data-mobile-composition="portrait"] .elapsed { grid-area: 2 / 2; text-align: center; font-size: 12px; }
+}

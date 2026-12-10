@@ -27,17 +27,17 @@ try {
     check("confirmed flow and native destination reserved", flowEvidence.whatsappDestination === "home-alert" && flowEvidence.silenceProcedureVerified && flowEvidence.nativeDestination === "unconfirmed");
     check("WhatsApp opens home before the occurrence player", phoneScene("whatsapp").end <= phoneScene("home-entry").start && phoneScene("home-entry").end <= phoneScene("playback").start);
     check("escape cut remains exclusive at frame 83", phoneScene("escape").out === 83/24 && timeline.at(-1).id === "signature" && phoneScene("protected").end === phoneScene("closing-detection").start && openingTimeline[0].end === sourceEvents.detection && openingTimeline.find(s=>s.id==="reaction-lights").out === sourceEvents.cut);
-    for (const [width,height] of [[1440,1000],[1080,1000],[768,1000],[390,844],[320,568]]) {
+    for (const [width,height] of process.env.QA_QUICK?[[1440,900],[390,844],[320,568]]:[[1440,1000],[1080,1000],[768,1000],[390,844],[320,568]]) {
         const sid = await h.createPage(`phone-${width}`, { width, height, mobile: width<641, reduced: true, readOnly: true, extraInit: downloads });
         await h.evaluate(sid, "document.querySelector('[data-narrative]').scrollIntoView({block:'center',behavior:'instant'})");
         await sleep(300);
         await seek(sid,"notification");
         check(`elapsed control supports minutes / ${width}`, await h.evaluate(sid,`document.querySelector('[data-narrative-progress]').nextElementSibling.textContent.includes('/ ${Math.floor(duration/60)}:${String(Math.floor(duration)%60).padStart(2,"0")}')`));
         await h.evaluate(sid,"document.querySelector('[data-narrative-phone] [data-phone]').scrollIntoView({block:'center',behavior:'instant'})");
-        check(`native message and no unconfirmed destination / ${width}`, await h.evaluate(sid, `(()=>{const n=document.querySelector('[data-native-notification]');return n.tagName==='DIV'&&!n.querySelector('a,button')&&n.textContent.includes('GAVIONS · AGORA')&&n.textContent.includes('Pessoa detectada na Entrada principal')&&n.textContent.includes('Empresa Modelo · toque para ver o vídeo')})()`));
+        check(`native message and no unconfirmed destination / ${width}`, await h.evaluate(sid, `(()=>{const n=document.querySelector('[data-native-notification]');return n.tagName==='DIV'&&!n.querySelector('a,button')&&n.textContent.includes('GAVIONS · AGORA')&&n.textContent.includes('Pessoa detectada na Entrada principal')&&n.textContent.includes('Galpão Central · toque para ver o vídeo')})()`));
         await h.screenshot(sid,`${width}-notification.png`);
         await seek(sid,"whatsapp");
-        check(`WhatsApp data and own occurrence photo / ${width}`, await h.evaluate(sid, `(()=>{const p=document.querySelector('[data-whatsapp-message]');return ['ALERTA DE DETECÇÃO','Empresa Modelo','Entrada principal','02:14','Acessar ocorrência'].every(t=>p.textContent.includes(t))&&document.querySelector('img[alt^="Pessoa no portão"]').currentSrc.endsWith('${media.photo}')})()`));
+        check(`WhatsApp data and own occurrence photo / ${width}`, await h.evaluate(sid, `(()=>{const p=document.querySelector('[data-whatsapp-message]');return ['ALERTA DE DETECÇÃO','Galpão Central','Entrada principal','02:14','Acessar ocorrência'].every(t=>p.textContent.includes(t))&&document.querySelector('img[alt^="Pessoa no portão"]').currentSrc.endsWith('${media.photo}')})()`));
         await h.screenshot(sid,`${width}-whatsapp.png`);
         await h.evaluate(sid,"document.querySelector('[data-demo-occurrence-link]').click()");
         await wait(sid,"document.querySelector('[data-narrative]').dataset.scene==='home-entry'&&document.querySelector('[data-narrative]').dataset.loading==='false'");
@@ -66,15 +66,15 @@ try {
         check(`app still fits after state changes / ${width}`, (await h.evaluate(sid,layoutCode)).homeFits);
         await h.screenshot(sid,`${width}-protected.png`);
         check(`no private or external links / ${width}`, await h.evaluate(sid, "[...document.querySelectorAll('#simulacao a')].every(a=>a.hasAttribute('download')&&new URL(a.href).origin===location.origin)&&window.__vibrations===0"));
-        await h.evaluate(sid,axe);
-        for(const id of ["notification","whatsapp","playback","home-alert","protected"]) {
+        if(!process.env.QA_QUICK)await h.evaluate(sid,axe);
+        for(const id of process.env.QA_QUICK?[]:["notification","whatsapp","playback","home-alert","protected"]) {
             await seek(sid,id);
             const audit = await h.evaluate(sid,"axe.run(document.querySelector('#simulacao'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}}).then(r=>({violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:r.incomplete.map(v=>({id:v.id,count:v.nodes.length}))}))");
             check(`accessibility / ${width}/${id}`, !audit.violations.length,audit);
         }
         await h.send("Page.close",{},sid);
     }
-    for (const width of [1440,390]) {
+    for (const width of process.env.QA_QUICK?[]:[1440,390]) {
         const shift = await h.createPage(`tour-after-phone-${width}`,{width,height:1000,mobile:width<641,readOnly:true});
         await seek(shift,"protected"); await sleep(250);
         await h.evaluate(shift,"document.querySelector('#t-cameras').click()");
