@@ -1,17 +1,65 @@
-import { FeatureCard } from "@/components/ui/FeatureCard";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import styles from "@/components/ui/Primitives.module.css";
+import sectionStyles from "./ProblemSection.module.css";
+
+const concerns: { icon: IconName; question: string; problem: string; solution: string }[] = [
+  {
+    icon: "layers",
+    question: "Já tenho câmeras e alarme. Por que preciso da Gavions?",
+    problem: "Ter equipamentos de segurança não significa que eles trabalhem juntos para impedir uma invasão.",
+    solution: "Câmeras, inteligência artificial, sirenes, refletores e notificações trabalham de forma integrada para identificar ameaças e reagir automaticamente.",
+  },
+  {
+    icon: "eye-off",
+    question: "Quem protege minha empresa enquanto eu durmo?",
+    problem: "Não é possível acompanhar todas as câmeras durante todas as horas do dia e da noite.",
+    solution: "A inteligência Gavions analisa as imagens continuamente e reage a ocorrências nos períodos de proteção, sem depender da sua atenção.",
+  },
+  {
+    icon: "bell",
+    question: "É uma ameaça real ou só mais um alarme falso?",
+    problem: "Alertas provocados por sombras, chuva e movimentos irrelevantes podem fazer você perder a confiança no sistema.",
+    solution: "A inteligência Gavions diferencia pessoas, veículos e animais, reduzindo alertas desnecessários.",
+  },
+  {
+    icon: "camera",
+    question: "Se uma câmera parar de funcionar, vou ficar sabendo?",
+    problem: "Uma falha pode passar despercebida por dias e ser descoberta justamente quando você mais precisa das imagens.",
+    solution: "A Central Gavions monitora continuamente o funcionamento dos equipamentos, identificando falhas e acompanhando sua resolução.",
+  },
+  {
+    icon: "cloud-off",
+    question: "Se a internet cair, minha empresa fica desprotegida?",
+    problem: "Em sistemas que dependem da internet para detectar ameaças e reagir, uma falha de conexão pode comprometer a proteção.",
+    solution: "A gravação, a detecção, a sirene e os refletores continuam funcionando no local, mesmo sem internet.",
+  },
+  {
+    icon: "calendar",
+    question: "Será que alguém lembrou de ativar a proteção?",
+    problem: "Quando a proteção depende de uma ação manual, um simples esquecimento pode deixar sua empresa desprotegida.",
+    solution: "A proteção é ativada e desativada automaticamente, conforme os horários programados, adaptando-se à rotina da empresa, aos feriados e às férias.",
+  },
+];
 
 export function ProblemSection() {
   return (
     <section className={styles.section} id="problema">
       <div className={styles.wrap}>
-        <SectionHeading eyebrow="O problema" title="Ter câmera não é o mesmo que estar protegido" description="A maioria dos sistemas só grava. Quando alguém assiste à gravação, o prejuízo já aconteceu." />
-        <div className={`${styles.grid} ${styles.g4}`}>
-          <FeatureCard delay={0} icon="eye-off" title="Ninguém está olhando" warning>O gravador de imagens (DVR) registra tudo durante a madrugada, mas a invasão só aparece quando alguém abre a gravação na manhã seguinte.</FeatureCard>
-          <FeatureCard delay={70} icon="bell" title="Alarme falso toda hora" warning>Detector de movimento dispara com folha, sombra e chuva. Em uma semana ninguém mais olha as notificações.</FeatureCard>
-          <FeatureCard delay={140} icon="alert" title="Câmera parada e ninguém sabe" warning>Cabo solto, queda de energia, HD cheio. Você só descobre que não havia gravação no dia em que precisa dela.</FeatureCard>
-          <FeatureCard delay={210} icon="lock" title="Acesso complicado e inseguro" warning>Senhas anotadas no papel, configurações complexas que podem comprometer a segurança e imagens que não carregam quando você está longe do imóvel.</FeatureCard>
+        <SectionHeading eyebrow="O problema" title="Ter câmera não é o mesmo que estar protegido" />
+        <div className={sectionStyles.cards}>
+          {concerns.map(({ icon, question, problem, solution }, index) => (
+            <Reveal as="article" delay={index * 70} className={`${styles.card} ${sectionStyles.card}`} key={question}>
+              <span className={sectionStyles.icon}><Icon name={icon} /></span>
+              <h3 className={sectionStyles.question}>{question}</h3>
+              <p>{problem}</p>
+              <div className={sectionStyles.solution}>
+                <h4>Com a Gavions</h4>
+                <p>{solution}</p>
+              </div>
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>

@@ -11,7 +11,7 @@ type Geometry = { x: number; y: number; width: number; height: number; targetX: 
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 
 export function MessageFocus({ state, stage, fullscreen }: { state: NarrativeSnapshot; stage: RefObject<HTMLDivElement | null>; fullscreen: boolean }) {
-  const pose=state.loading||fullscreen?null:messageFocusAt(state.time,state.reduced,state.scene);
+  const pose=fullscreen?null:messageFocusAt(state.time,state.reduced,state.scene);
   const kind=pose?.kind;
   const [geometry,setGeometry]=useState<Geometry|null>(null);
   const target=useRef<HTMLDivElement>(null);

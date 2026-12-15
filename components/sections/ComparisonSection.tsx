@@ -7,13 +7,13 @@ export function ComparisonSection() {
   return (
     <section className={`${shared.section} ${shared.alt}`} id="comparativo">
       <div className={shared.wrap}>
-        <SectionHeading eyebrow="Comparativo" title="Câmera com DVR comum ou Gavions?" />
+        <SectionHeading eyebrow="Comparativo" title="Segurança convencional ou Gavions?" />
         <Reveal className={styles.tableWrap}>
           <table className={styles.compare}>
             <thead>
               <tr>
                 <th scope="col"><span className={shared.sr}>Recurso</span></th>
-                <th scope="col">DVR comum</th>
+                <th scope="col">SISTEMA CONVENCIONAL</th>
                 <th scope="col" className={styles.us}>Gavions</th>
               </tr>
             </thead>

@@ -15,6 +15,8 @@ const inside=(a,b)=>a.left>=b.left-.5&&a.right<=b.right+.5&&a.top>=b.top-.5&&a.b
 const overlaps=(a,b)=>a&&b&&a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
 const geometry=`(()=>{const s=document.querySelector('[data-narrative]'),rect=e=>e?.getBoundingClientRect().toJSON(),c=s.querySelector('[data-caption]')||s.querySelector('[data-parallel] > div'),texts=[...c?.querySelectorAll('p')||[]].filter(p=>+getComputedStyle(p).opacity>.01),font=e=>{const p=getComputedStyle(e);return [p.fontSize,p.fontWeight,p.fontFamily,p.lineHeight].join('/')};return {stage:rect(s),controls:rect(s.querySelector('[data-narrative-play]').parentElement),caption:rect(c),person:rect(s.querySelector('[data-person-box]')),phone:s.dataset.presentation==='phone'?rect(s.querySelector('[data-narrative-phone] [data-phone]')):null,physical:rect(s.querySelector('[data-physical-state]')),texts:texts.map(rect),words:[...c?.querySelectorAll('[class*=typeWord]')||[]].filter(w=>+getComputedStyle(w.closest('p')).opacity>.01).map(rect),fonts:texts.map(font),shade:c?getComputedStyle(c,'::before').backgroundImage:'',blur:c?getComputedStyle(c,'::before').filter:'',background:c?getComputedStyle(c).backgroundColor:'',overflow:document.documentElement.scrollWidth>innerWidth}})()`;
 try{
+    check('timeline stays contiguous after the cuts',timeline.every((scene,index)=>scene.end>scene.start&&(index===0?scene.start===0:scene.start===timeline[index-1].end)));
+    check('removed messages have no remaining caption beats',narrativeContent.detection.title==='A Gavions detecta uma pessoa.'&&narrativeContent.playback.title==='Evidências prontas para baixar em MP4.'&&descriptionEntries.playback.length===0&&!JSON.stringify({narrativeContent,parallelContent}).includes('Uma única detecção.'));
     for(const caption of captions){
         const beats=captionBeats(caption.id),details=beats.slice(1);
         check(`approved copy intact / ${caption.id}`,descriptionEntries[caption.id].join(' ')===narrativeContent[caption.id].detail);
@@ -26,11 +28,11 @@ try{
             check(`complete phrase gets its reading hold / ${caption.id}/${beat.index}`,complete.visibleText===beat.text&&!complete.typing);
         }
     }
-    check('location caption clears for the whole phone entrance',[0,.1,.5,.99].every(offset=>captionAt(openingDuration+offset,false)===null));
+    check('location caption clears for the whole phone entrance',[0,.1,.5,.64].every(offset=>captionAt(openingDuration+offset,false)===null));
     const siren=captions.find(c=>c.id==='siren'),beats=captionBeats('siren'),parallel=timeline.find(s=>s.id==='parallel');
-    check('commercial cut stays within 60–75 seconds',duration>=60&&duration<=75,{duration,openingDuration});
+    check('shortened commercial cut stays below 75 seconds',duration>0&&duration<=75,{duration,openingDuration});
     check('phone appears early without a property-name intertitle',openingDuration<25&&!timeline.some(s=>s.id==='active')&&captions.every(c=>!c.detail.includes('Galpão Central')));
-    check('parallel response has a complete reading hold',parallel.end-parallel.start-parallelTiming.response-reading.fadeIn-reading.fadeOut>=reading.titleVisible);
+    check('parallel response has a complete reading hold',parallel.end-parallel.start-parallelTiming.response-reading.fadeIn-reading.fadeOut>=reading.titleVisible-1e-6);
     check('parallel sequence omits the redundant continuation',parallelContent.detail===''&&parallelAt(parallel.end-.4,false).response===1);
     for(const [width,height] of [[1440,900],[1366,540],[768,1024],[390,844],[320,568],[844,390],[740,390]]){
         const label=`${width}x${height}`,sid=await h.createPage(label,{width,height,mobile:width<768||height<500,readOnly:true});
@@ -63,8 +65,14 @@ try{
         check(`parallel response keeps the large visual language / ${label}`,g.fonts.length===1&&g.fonts[0]===reference&&g.texts.every(p=>inside(p,g.stage)&&p.bottom<g.controls.top&&!overlaps(p,g.person)),{state,g});
         await seek(sid,parallel.end-.5);await h.screenshot(sid,`${label}-parallel.png`);
         await seek(sid,siren.start+.7);
-        const clock=await h.evaluate(sid,`(()=>{const s=document.querySelector('[data-narrative]'),m=s.querySelector('[class*=cameraMeta]'),r=m.querySelector('[class*=recordingTime]'),box=e=>e.getBoundingClientRect().toJSON();return {camera:box(s.querySelector('[data-sim-cam]')),location:box(m.firstElementChild),label:box(r.firstElementChild),clock:box(r.lastElementChild),person:box(s.querySelector('[data-person-box] > span')),icon:!!r.querySelector('svg'),time:r.querySelector('time').dateTime,text:r.textContent,background:getComputedStyle(r).backgroundColor,shadow:getComputedStyle(r).boxShadow}})()`);
-        check(`recording time is light, explicit and fits / ${label}`,clock.icon&&clock.time==='02:14'&&clock.text.includes('Gravação')&&clock.background==='rgba(0, 0, 0, 0)'&&clock.shadow==='none'&&[clock.location,clock.label,clock.clock].every(r=>inside(r,clock.camera))&&!overlaps(clock.label,clock.location)&&!overlaps(clock.clock,clock.location)&&!overlaps(clock.label,clock.person)&&!overlaps(clock.clock,clock.person),clock);
+        const clock=await h.evaluate(sid,`(()=>{const s=document.querySelector('[data-narrative]'),m=s.querySelector('[class*=cameraMeta]'),r=m.querySelector('[data-camera-clock]'),box=e=>e.getBoundingClientRect().toJSON();return {camera:box(s.querySelector('[data-sim-cam]')),location:box(m.firstElementChild),clock:box(r),person:box(s.querySelector('[data-person-box] > span')),time:r.dateTime,text:r.textContent,background:getComputedStyle(r).backgroundColor,digits:r.querySelectorAll('svg > g:not([data-clock-colon])').length,colon:r.querySelector('[data-clock-colon]').getAttribute('opacity')}})()`);
+        check(`seven-segment occurrence clock fits / ${label}`,clock.time==='02:14'&&clock.text==='02:14'&&clock.background==='rgb(0, 0, 0)'&&clock.digits===4&&[clock.location,clock.clock].every(r=>inside(r,clock.camera))&&!overlaps(clock.clock,clock.location)&&!overlaps(clock.clock,clock.person),clock);
+        const pausedClock=await h.evaluate(sid,"document.querySelector('[data-camera-clock]').innerHTML");await sleep(120);
+        check(`paused clock freezes only-colon blink / ${label}`,await h.evaluate(sid,`document.querySelector('[data-camera-clock]').innerHTML===${JSON.stringify(pausedClock)}`));
+        await seek(sid,2.2);const digits=await h.evaluate(sid,"[...document.querySelectorAll('[data-camera-clock] svg > g:not([data-clock-colon])')].map(g=>g.outerHTML).join('')");
+        const firstColon=await h.evaluate(sid,"document.querySelector('[data-clock-colon]').getAttribute('opacity')");
+        await seek(sid,2.7);
+        check(`only the colon blinks / ${label}`,await h.evaluate(sid,`document.querySelector('[data-clock-colon]').getAttribute('opacity')!==${JSON.stringify(firstColon)}&&[...document.querySelectorAll('[data-camera-clock] svg > g:not([data-clock-colon])')].map(g=>g.outerHTML).join('')===${JSON.stringify(digits)}`));
         await h.screenshot(sid,`${label}-recording.png`);
         await seek(sid,openingDuration+.1);check(`no location overlay during phone entrance / ${label}`,await h.evaluate(sid,"!document.querySelector('[data-caption]')&&document.querySelector('[class*=cameraMeta]').hidden"));
         await h.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]},sid);

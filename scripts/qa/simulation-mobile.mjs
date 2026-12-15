@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { openHarness, sleep, waitUntil } from './browser.mjs';
 import { outputDir } from './config.mjs';
-import { captions, duration, phoneScene, timeline } from '../../lib/na-pratica/timeline.ts';
+import { captions, duration, phoneScene, signatureTiming, timeline } from '../../lib/na-pratica/timeline.ts';
 
 const output = outputDir('simulation-mobile'), h = await openHarness(output), results = [];
 const baseline = process.env.QA_MOBILE_BASELINE_DIR ? JSON.parse(await readFile(`${process.env.QA_MOBILE_BASELINE_DIR}/report.json`, 'utf8')) : null;
@@ -29,11 +29,11 @@ const equal = (a, b) => ['x', 'y', 'width', 'height'].every(key => Math.abs(a[ke
 const scroll = "(()=>{const s=document.querySelector('[data-narrative]');scrollTo({top:s.getBoundingClientRect().top+scrollY-12,behavior:'instant'})})()";
 const times = [
   ...['detection', 'siren', 'floodlight'].map(id => [id, captions.find(c => c.id === id).start + .8]),
-  ['parallel', timeline.find(s => s.id === 'parallel').start + 2.6],
+  ['parallel', timeline.find(s => s.id === 'parallel').start + 1.2],
   ...['notification', 'whatsapp', 'home-alert', 'playback', 'escape', 'alert-closed', 'protected'].map(id => [id, phoneScene(id).start + .8]),
 ];
 try {
-  check('approved 72-second timeline', duration > 72 && duration < 73 && (!baseline || baseline.duration === duration), { duration });
+  check('timeline ends at the completed signature entrance', Math.abs(duration-phoneScene('signature').start-signatureTiming.response-signatureTiming.fade)<1e-8, { duration });
   for (const [width, height] of process.env.QA_RUNTIME_ONLY ? [] : [[320,568],[360,640],[375,667],[390,844],[414,896],[430,932],[390,700]]) {
     const label = `${width}x${height}`, sid = await h.createPage(label, { width, height, mobile: true, reduced: true, readOnly: true });
     await h.evaluate(sid, scroll); await sleep(300);

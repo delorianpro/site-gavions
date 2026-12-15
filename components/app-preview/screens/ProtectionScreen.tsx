@@ -36,11 +36,33 @@ export function ProtectionScreen() {
         <div><span>Proteção neste mês</span><b>{demo.hoursMonth} h</b><small>Vigilância ativa acumulada</small></div>
       </div>
       <ul className={styles.links}>
-        <li><span className={styles.lic}><Icon name="person" /></span>Tipos de detecção<Icon name="chevron-r" className={styles.chev} /></li>
-        <li><span className={styles.lic}><Icon name="clock" /></span>Horários de proteção<Icon name="chevron-r" className={styles.chev} /></li>
-        <li><span className={styles.lic}><Icon name="flag" /></span>Datas especiais<Icon name="chevron-r" className={styles.chev} /></li>
-        <li><span className={styles.lic}><Icon name="bulb" /></span>Dispositivos<Icon name="chevron-r" className={styles.chev} /></li>
+        <li>
+          <span className={styles.lic}>
+            <svg className={styles.monitoredIcon} viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3M4 12s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5Z" /><circle cx="12" cy="12" r="2" /></svg>
+          </span>
+          <span className={styles.linkText}><b>Objetos monitorados</b><small>Tipos de detecção</small></span>
+          <Icon name="chevron-r" className={styles.chev} />
+        </li>
+        <li>
+          <span className={styles.lic}><Icon name="calendar" /><Icon name="clock" className={styles.scheduleClock} /></span>
+          <span className={styles.linkText}><b>Turnos de proteção</b><small>Dias, horários e câmeras</small></span>
+          <Icon name="chevron-r" className={styles.chev} />
+        </li>
+        <li>
+          <span className={styles.lic}><Icon name="flag" /></span>
+          <span className={styles.linkText}><b>Programações especiais</b><small>Manutenções, feriados e viagens</small></span>
+          <Icon name="chevron-r" className={styles.chev} />
+        </li>
+        <li>
+          <span className={styles.lic}><Icon name="bulb" /></span>
+          <span className={styles.linkText}><b>Dispositivos</b><small>Refletores, sirenes e outros</small></span>
+          <Icon name="chevron-r" className={styles.chev} />
+        </li>
       </ul>
+      <div className={styles.retentionStats}>
+        <div><span><Icon name="video" />Gravação contínua</span><b>2 dias</b><small>Retenção das gravações</small></div>
+        <div><span><Icon name="bell" />Alertas</span><b>7 dias</b><small>Retenção dos alertas</small></div>
+      </div>
     </div>
     <AppNavigation active={3} />
   </div>;

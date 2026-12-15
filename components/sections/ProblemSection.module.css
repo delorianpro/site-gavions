@@ -1,0 +1,55 @@
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.card {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+  min-width: 0;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--warn);
+  font-size: 24px;
+}
+
+.card > .question {
+  margin: 0;
+}
+
+.solution {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 20px;
+}
+
+.solution h4 {
+  color: var(--brand);
+  font-size: .9rem;
+  font-weight: 650;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+.solution p {
+  color: var(--text);
+}
+
+@media (min-width: 640px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

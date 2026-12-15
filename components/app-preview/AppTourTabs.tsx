@@ -43,15 +43,18 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
   const mobileProgress = useRef(0);
   const mobilePinned = useRef(false);
   const immersionTransition = useRef<Animation | null>(null);
-  const pendingScroll = useRef<number | null>(null);
-  const pendingDesktopExpansion = useRef(false);
+  const presentImmersion = useRef<(next: boolean) => void>(() => {});
   const restoreFocus = useRef<string | null>(null);
   const reducedMotion = useReducedMotion();
   const mobileLayout = useMediaQuery("(max-width: 699px)");
   const immersion = useAppTourImmersionController();
 
   useAppTourIndicator(active, reducedMotion, buttons, indicator);
-  const { beforeMove: expandDesktop, ensureExpanded } = useAppTourDesktopExpansion({ root, geometry, reducedMotion });
+  const desktop = useAppTourDesktopExpansion({ root, geometry, reducedMotion, active, count: panels.length,
+    onStep: (index, focus) => { activate(index, true); track("app_tab", { tab: `t-${panels[index].id}` as AppTabId }); if (focus) buttons.current[index]?.focus({ preventScroll: true }); },
+    onEntry: (index) => { setExplored(true); track("app_tab", { tab: `t-${panels[index].id}` as AppTabId }); },
+    onImmersion: (next) => presentImmersion.current(next),
+  });
 
   useEffect(() => () => {
     immersion.setActive(false);
@@ -62,8 +65,9 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
     if (reducedMotion) immersionTransition.current?.cancel();
   }, [reducedMotion]);
 
-  const activate = useCallback((index: number) => {
-    if (index === active) return;
+  const activate = useCallback((index: number, force = false) => {
+    if (index === active && !force) return;
+    if (force && index === active) restoreFocus.current = null;
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && stage.current?.contains(focused)
       && !focused.closest(`.${styles.tabs}`)) {
@@ -96,7 +100,6 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
     const backToTop = document.querySelector('[aria-label="Voltar ao topo"]')?.parentElement;
     let scrollFrame = 0;
     let measureFrame = 0;
-    let settleTimer: ReturnType<typeof setTimeout>;
 
     function setImmersive(next: boolean) {
       if (!container || !sticky) return;
@@ -119,17 +122,18 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
       immersion.setActive(next);
       container.dataset.immersive = String(immersion.getSnapshot());
       const after = layer?.getBoundingClientRect().top ?? before;
-      // Preserve the existing desktop header/presentation transition exactly.
+      // Keep the existing header/presentation effect; entry shares the phone clock.
       // Mobile enters its sticky scene through native document scrolling.
       if (!mobile && layer && !reducedMotion && Math.abs(before - after) > .5) {
         immersionTransition.current = layer.animate([
           { translate: `0 ${before - after}px` }, { translate: "0 0" },
         ], { duration: 250, easing: "ease-out" });
+        desktop.coordinateImmersion(immersionTransition.current);
       }
     }
 
     function syncImmersion() {
-      const { mobile, enabled, start, travel, height } = geometry.current;
+      const { mobile, start, travel } = geometry.current;
       const normalHeader = header?.getBoundingClientRect().height ?? 0;
       const inside = immersion.getSnapshot();
       const menuHeight = sticky?.querySelector(`.${styles.tabsBar}`)?.getBoundingClientRect().height ?? 0;
@@ -140,9 +144,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
           && window.scrollY <= start + travel + menuHeight + normalHeader + (inside ? 12 : 0));
         return;
       }
-      const end = enabled ? start + travel + menuHeight + normalHeader : start + height + normalHeader;
-      setImmersive(window.scrollY >= start + (inside ? 0 : 12)
-        && window.scrollY <= end + (inside ? 12 : 0));
+
     }
 
     function syncFromScroll() {
@@ -156,17 +158,9 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
         scheduleMeasure();
         return;
       }
+      if (!mobile) { desktop.synchronize("scroll"); return; }
       syncImmersion();
-      if (mobile || !enabled) pendingDesktopExpansion.current = false;
-      if (pendingDesktopExpansion.current && window.scrollY >= start - 1 && window.scrollY <= start + travel + 1) {
-        pendingDesktopExpansion.current = false;
-        ensureExpanded();
-      }
       if (!enabled) return;
-      if (pendingScroll.current !== null) {
-        if (Math.abs(window.scrollY - pendingScroll.current) > 2) return;
-        pendingScroll.current = null;
-      }
       const distance = window.scrollY - start;
       if (mobile) {
         mobileProgress.current = Math.max(0, Math.min(panels.length, distance / step));
@@ -208,45 +202,46 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
         if (!firstMeasurement && wasPinned
           && (Math.abs(previous.start - start) > .5 || previous.step !== step || !previous.mobile)) {
           const progress = previous.mobile ? mobileProgress.current : active + .5;
-          pendingScroll.current = null;
           window.scrollTo({ top: start + progress * step, behavior: "instant" });
         }
+        desktop.resetForMobile();
         syncFromScroll();
         return;
       }
-      const height = sticky.getBoundingClientRect().height;
       const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
       const bottomSpace = cta && getComputedStyle(cta).display !== "none"
         ? cta.getBoundingClientRect().height + 16 : 24;
       container.style.setProperty("--tour-bottom-space", `${bottomSpace}px`);
+      const phone = container.querySelector<HTMLElement>("[data-phone]");
+      const menu = container.querySelector<HTMLElement>("[data-tour-menu]");
+      const section = container.closest("section");
+      if (phone && menu && section) {
+        // Match desktop expansion's width/height limits without reading its
+        // animated transform. Normal section padding already provides exit
+        // clearance; reserve only what the largest handset needs beyond it.
+        const phoneStyle = getComputedStyle(phone);
+        const phoneWidth = parseFloat(phoneStyle.width);
+        const phoneHeight = parseFloat(phoneStyle.height);
+        const menuHeight = menu.getBoundingClientRect().height;
+        const availableWidth = container.getBoundingClientRect().right - phone.getBoundingClientRect().left - 8;
+        const scale = Math.max(1, Math.min((viewportHeight - menuHeight - bottomSpace) / phoneHeight, availableWidth / phoneWidth));
+        const sectionPadding = parseFloat(getComputedStyle(section).paddingBottom);
+        const minHeight = Math.max(0, menuHeight + 8 + phoneHeight * scale - headerHeight + 16 - sectionPadding);
+        container.style.setProperty("--tour-stage-min-height", `${minHeight}px`);
+      }
+      const height = sticky.getBoundingClientRect().height;
       // Desktop immersion already releases the site header's space. Reserve
       // only the scene and bottom clearance so short notebooks can use it too.
       const enabled = height + bottomSpace + (previous.enabled ? 0 : 16) <= viewportHeight;
       const start = container.getBoundingClientRect().top + window.scrollY - headerHeight;
       const step = Math.max(560, Math.round(window.innerHeight * .85));
       const travel = panels.length * step;
-      const wasPinned = previous.mobile ? mobilePinned.current
-        : previous.enabled && scrollPosition >= previous.start
-          && scrollPosition <= previous.start + previous.travel;
-      const wasExploring = !firstMeasurement && !previous.enabled
-        && scrollPosition >= previous.start - 1 && scrollPosition <= previous.start + previous.height;
       geometry.current = { enabled, start, step, travel, height };
       container.dataset.scrollytelling = String(enabled);
       container.style.height = enabled ? `${height + travel}px` : "";
       if (!previous.enabled && enabled) window.scrollTo({ top: scrollPosition, behavior: "instant" });
-      if (previous.mobile && wasPinned) {
-        pendingScroll.current = null;
-        window.scrollTo({ top: enabled ? start + (active + .5) * step : start, behavior: "instant" });
-      } else if (wasPinned && !enabled) {
-        pendingScroll.current = null;
-        window.scrollTo({ top: start, behavior: "instant" });
-      } else if (wasExploring && enabled) {
-        window.scrollTo({ top: start + (active + .5) * step, behavior: "instant" });
-      } else if (wasPinned && enabled && (previous.start !== start || previous.step !== step)) {
-        const progress = (scrollPosition - previous.start) / previous.step;
-        pendingScroll.current = null;
-        window.scrollTo({ top: start + progress * step, behavior: "instant" });
-      }
+      if (previous.mobile && mobilePinned.current) window.scrollTo({ top: enabled ? start + (active + .5) * step : start, behavior: "instant" });
+      desktop.updateGeometry(previous);
       syncFromScroll();
     }
 
@@ -254,19 +249,11 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
       cancelAnimationFrame(measureFrame);
       measureFrame = requestAnimationFrame(measure);
     }
-    function settle() {
-      clearTimeout(settleTimer);
-      pendingScroll.current = null;
-      pendingDesktopExpansion.current = false;
-      syncFromScroll();
-    }
+    presentImmersion.current = setImmersive;
     function onScroll() {
+      if (!geometry.current.mobile) { desktop.synchronize("scroll"); return; }
       cancelAnimationFrame(scrollFrame);
       scrollFrame = requestAnimationFrame(syncFromScroll);
-      if (!geometry.current.mobile) {
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(settle, 160);
-      }
     }
     const observer = new ResizeObserver(scheduleMeasure);
     observer.observe(sticky);
@@ -286,12 +273,12 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
     measure();
     return () => {
       observer.disconnect();floatingObserver.disconnect();
-      cancelAnimationFrame(scrollFrame);cancelAnimationFrame(measureFrame);clearTimeout(settleTimer);
+      cancelAnimationFrame(scrollFrame);cancelAnimationFrame(measureFrame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", scheduleMeasure);
       window.visualViewport?.removeEventListener("resize", scheduleMeasure);
     };
-  }, [active, activate, panels.length, immersion, reducedMotion, ensureExpanded]);
+  }, [active, activate, panels.length, immersion, reducedMotion, desktop]);
 
   useEffect(() => {
     const button = buttons.current[active];
@@ -301,25 +288,12 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
       behavior: reducedMotion ? "instant" : "smooth" });
   }, [active, reducedMotion]);
 
-  useAppTourGestures({ root, geometry, active, count: panels.length,
-    beforeMove: (direction) => {
-      const inward = active + direction >= 0 && active + direction < panels.length;
-      if (!expandDesktop(inward)) return false;
-      // Pin the same step and settle the existing header immersion on entry.
-      select(active, false, true);
-      return true;
-    },
+  useAppTourGestures({ root, geometry, active, count: panels.length, desktop,
     navigate: (index, focus) => select(index, focus, true) });
 
   function select(index: number, focus: boolean, gesture = false) {
-    const { enabled, start, step, travel, mobile } = geometry.current;
-    pendingDesktopExpansion.current = !gesture && index !== active && enabled && !mobile;
-    // A menu can still be visible just outside the pin interval. Defer that
-    // request until smooth scrolling enters it, rather than expand then collapse.
-    if (pendingDesktopExpansion.current && window.scrollY >= start - 1 && window.scrollY <= start + travel + 1) {
-      pendingDesktopExpansion.current = false;
-      ensureExpanded();
-    }
+    const { enabled, start, step, mobile } = geometry.current;
+    if (!mobile && window.innerWidth >= 700) { desktop.select(index, focus, gesture); return; }
     // A state commit can remeasure before the scroll event updates these refs.
     // Rebase real geometry changes from the requested mobile step immediately.
     if (enabled && mobile) {
@@ -332,7 +306,6 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
     if (focus) buttons.current[index]?.focus({ preventScroll: true });
     if (enabled) {
       const target = start + (index + .5) * step;
-      pendingScroll.current = !gesture && !mobile && Math.abs(window.scrollY - target) > 2 ? target : null;
       window.scrollTo({ top: target, behavior: gesture || mobile || reducedMotion ? "instant" : "smooth" });
     } else if (root.current) {
       const headerHeight = document.querySelector("[data-header]")?.getBoundingClientRect().height ?? 0;
@@ -395,6 +368,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
                     <div key={panel.id} className={styles.tourCopy} role="tabpanel" id={`p-${panel.id}`}
                       aria-labelledby={`t-${panel.id}`} aria-hidden={active !== index} inert={active !== index}
                       data-active={active === index} tabIndex={active === index && !mobileLayout ? 0 : -1}>
+                      <span className={styles.guideLabel}>GUIA DO APP</span>
                       <p className={styles.mobileSummary}>
                         <span className={styles.cardIcon} aria-hidden="true">{panel.icon}</span>
                         {panel.summary}

@@ -1,4 +1,4 @@
-import { captions, openingTimeline } from "./timeline";
+import { captions, openingTimeline, phoneScene } from "./timeline";
 
 const siren = captions.find(caption => caption.id === "siren")!.start;
 const floodlight = captions.find(caption => caption.id === "floodlight")!.start;
@@ -25,4 +25,15 @@ export function mobileFramingAt(time: number, reduced: boolean) {
   const t = reduced ? 0 : (time - a.time) / (b.time - a.time);
   const blend = t * t * (3 - 2 * t);
   return { focus: a.focus + (b.focus - a.focus) * blend, fill: a.fill + (b.fill - a.fill) * blend };
+}
+
+const mediaStart = phoneScene("open-home").start;
+const mediaEnd = phoneScene("closing-detection").start;
+const smooth = (value: number) => { const t = Math.max(0, Math.min(1, value)); return t*t*(3-2*t); };
+
+/** Move the existing surfaces inside the existing opening/closing intervals.
+ * A paused frame or a seek always reconstructs the same composition. */
+export function mobileMediaAt(time: number, reduced: boolean) {
+  if (reduced) return Number(time >= mediaStart && time < mediaEnd);
+  return Math.min(smooth((time-mediaStart)/.6), smooth((mediaEnd+.65-time)/.65));
 }

@@ -1,5 +1,6 @@
 import { BrandImage } from "@/components/ui/BrandImage";
 import { Icon } from "@/components/icons/Icon";
+import { AppAvatar } from "./AppAvatar";
 import styles from "./AppChrome.module.css";
 
 /** Presentational chrome only; account and system indicators have no actions. */
@@ -13,7 +14,7 @@ export function AppBrand() {
     </div>
     <div className={styles.appBrand}>
       <span className={styles.brandLockup}><Icon name="back" /><BrandImage variant="name" alt="Gavions" /></span>
-      <span className={styles.avatar}>MS</span>
+      <AppAvatar />
     </div>
   </>;
 }

@@ -19,12 +19,12 @@ export function FaqSection() {
             <p>Não. As gravações ficam no equipamento instalado no seu local. Quando você assiste pelo app, o vídeo passa por uma conexão criptografada, e só quem tem acesso liberado consegue ver.</p>
           </details>
           <details>
-            <summary>E se a internet cair?<Icon name="plus" /></summary>
-            <p>A gravação, a detecção, a sirene e os refletores continuam funcionando no local. A Central Gavions percebe que o equipamento ficou sem comunicação e acompanha até ele voltar.</p>
+            <summary>E se a internet cair? a proteção e a gravação param?<Icon name="plus" /></summary>
+            <p>A Gavions oferece uma solução com módulo de relés, que reinicia automaticamente o roteador em caso de travamento, ajudando a restabelecer a conexão sem necessidade de intervenção manual.<br/><br/>Caso a conexão não seja restabelecida, a gravação, a detecção, a sirene e os refletores continuam funcionando normalmente no local. A Central Gavions identifica a perda de comunicação com o equipamento e acompanha a situação até o retorno da conexão.</p>
           </details>
           <details>
-            <summary>E se faltar energia?<Icon name="plus" /></summary>
-            <p>Quando a energia volta, o sistema sobe sozinho e retoma a proteção conforme os turnos configurados. A queda e a volta ficam registradas, e a Central é avisada.</p>
+            <summary>E se faltar energia? a proteção e a gravação param?<Icon name="plus" /></summary>
+            <p>A Gavions também oferece proteção com nobreak, mantendo o sistema ativo mesmo durante quedas de energia, dentro da autonomia da bateria.<br /> <br />Caso o sistema fique sem energia, ele reinicia automaticamente assim que o fornecimento é restabelecido, retomando a proteção conforme os turnos configurados. A interrupção e o restabelecimento da energia ficam registrados, e a Central Gavions é avisada.</p>
           </details>
           <details>
             <summary>Funciona onde não há internet fixa, como uma obra?<Icon name="plus" /></summary>

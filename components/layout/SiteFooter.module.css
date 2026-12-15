@@ -6,6 +6,7 @@
 .fLogo .fLogoIcon { width: 58px; }
 .fBrand p { color: var(--muted); font-size: .92rem; max-width: 32em; }
 .fLinks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; font-size: .92rem; align-content: start; }
+.fLinks a:last-child { grid-column: 1 / -1; }
 .fLinks a, .fContact a { color: var(--muted); text-decoration: none; }
 .fLinks a:hover, .fContact a:hover { color: var(--text); }
 .fContact { display: flex; flex-direction: column; gap: 10px; font-size: .92rem; }

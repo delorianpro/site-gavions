@@ -10,7 +10,9 @@ export function InstitutionalEnding({ time, reduced }: { time: number; reduced: 
   return <div className={styles.ending} data-institutional-ending="" aria-hidden="true" style={{opacity:pose.backdrop}}>
     <Image className={styles.company} src={media.poster} width={1280} height={720} unoptimized loading="eager" alt="" style={{opacity:pose.company}} />
     <div className={styles.tone} />
-    {pose.text&&<p className={`${styles.phrase} ${pose.green?styles.green:''}`} data-ending-phrase="" style={arrival(pose.opacity)}>{pose.text}</p>}
+    {!pose.signature&&<div className={styles.summary} data-ending-summary="" style={{opacity:pose.summaryOpacity}}>
+      {pose.phrases.map((phrase,index)=><p key={phrase.text} className={`${styles.phrase} ${phrase.green?styles.green:''}`} data-ending-phrase={index} style={arrival(phrase.opacity)}>{phrase.text}</p>)}
+    </div>}
     {pose.signature&&<div className={styles.signature} data-ending-signature="">
       <div className={styles.brand} style={arrival(pose.logo)}><BrandImage variant="icon" alt="" /><BrandImage variant="name" alt="" /></div>
       <p className={styles.promise} style={arrival(pose.promise)}>{closingContent.promise}</p>

@@ -9,7 +9,8 @@
   mask-image: linear-gradient(#000 70%, transparent);
 }
 .heroIn { display: grid; gap: 56px; align-items: center; }
-.heroCopy h1 { margin-bottom: 20px; }
+.heroCopy h1 { margin-bottom: 20px; font-size: clamp(2.2rem, 4.4vw, 3.5rem); white-space: nowrap; }
+.heroAccent { color: #86eb9a; line-height: 120%; }
 .ctaRow { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 .trust { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 26px; font-size: .9rem; color: var(--muted); }
 .trust li { display: inline-flex; align-items: center; gap: 8px; }
@@ -48,7 +49,7 @@
   /* Reordena as mesmas instâncias sem afetar as duas colunas do desktop. */
   .heroCopy, .heroVisual { display: contents; }
   .heroCopy > p { width: 100%; justify-content: center; text-align: center; margin-bottom: 0; }
-  .heroCopy h1 { width: 100%; font-size: clamp(1.875rem, 1.25rem + 3vw, 2.45rem); line-height: 1.06; text-align: center; margin-bottom: 0; }
+  .heroCopy h1 { width: 100%; font-size: clamp(1.65rem, 1rem + 3.6vw, 2.45rem); line-height: 1.06; text-align: center; margin-bottom: 0; }
   .heroVisual [data-phone] { order: 1; flex: 0 0 auto; margin: 4px 0 8px; }
   .ctaRow { order: 2; width: 100%; flex-direction: column; margin-top: 0; }
   .trust { order: 3; width: 100%; margin-top: 8px; margin-bottom: 4px; }

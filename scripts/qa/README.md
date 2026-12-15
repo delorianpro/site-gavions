@@ -300,3 +300,45 @@ copiados indiscriminadamente. Firefox, WebKit/Safari, leitores de tela e disposi
 reais dependem de ferramentas externas; não são pré-requisitos desta suíte.
 Nenhuma dessas ferramentas é instalada automaticamente. Os resultados históricos
 não substituem sua execução futura quando forem necessários.
+
+## Entrada desktop da seção O app
+
+`app-tour-desktop-state.mjs` começa antes de metade do celular estar visível.
+Usa rolagem nativa contínua do CDP (incluindo pacotes não canceláveis), teclas
+mantidas desde fora da seção, três ciclos de saída/reentrada, inversões de
+direção e alternância de mouse e teclado. Verifica em quadros consecutivos o
+tamanho físico do aparelho, a etapa selecionada e a posição do menu. Preserva
+os 430 ms e a curva aprovada. `app-tour-desktop-entry.mjs` redireciona para esse
+roteiro, substituindo suas antigas fixtures com o aparelho inteiro já visível.
+
+```bash
+QA_BASE_URL=http://127.0.0.1:3107 node scripts/qa/app-tour-desktop-state.mjs
+```
+
+`QA_TOUR_STATE_GROUP` permite escolher grupos separados por vírgula: `native`,
+`lifecycle`, `geometry`, `menu`, `diagnostic`, `native-options`, `cursor`,
+`physical-replay`.
+`QA_TOUR_RECORD=1` também salva quadros do compositor nas três entradas nativas.
+Os relatórios e as amostras de cada quadro ficam na pasta `app-tour-desktop-state`
+dentro de `QA_OUTPUT_DIR`. Os modos de movimento reduzido também são exercitados.
+
+O grupo `physical-replay` reproduz as reentradas 120, 390 e 400 px depois do fim
+do track registradas no teste físico. Verifica também o topo e a base do celular,
+o alinhamento com o texto e o espaço comum de apresentação. Uma escala correta
+com o telefone cortado reprova a validação. No desenvolvimento, um clique real
+no botão do diagnóstico mantém o foco para testar as setas seguintes; os testes
+incluem teclas mantidas, perda de keyup e pressionamentos individuais rápidos.
+Os registros mostram o alvo do evento, modificadores e motivo específico de
+exclusão, além da posição esperada e efetiva do telefone.
+
+Para diagnóstico **somente no servidor de desenvolvimento**, abrir
+`http://localhost:3000/?appTourDebug=1`. O painel registra entradas, decisões,
+fases, coordenadas e dimensões reais. Reproduzir a entrada com o mouse físico,
+sair pelas duas extremidades, retornar e usar **Baixar JSON**. O arquivo é gerado
+localmente; não há envio de registros. Sem a query não existe painel. No build
+de produção, nem a query ativa o diagnóstico.
+
+Ao testar esse modo com o roteiro automatizado, definir `QA_TOUR_EXPECT_DEBUG=1`.
+Em produção, o roteiro verifica que painel e API de diagnóstico não existem,
+mesmo com a query. O teste mobile existente e a comparação de capturas de
+`app-tour-expansion.mjs` continuam responsáveis pela preservação do mobile.

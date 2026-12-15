@@ -40,7 +40,7 @@
 .appNav button:focus-visible { outline-offset: -2px; }
 .appNav [data-icon] { font-size: 2em; }
 .appNav .on { color: var(--app-blue); }
-.appNav > span:last-child [data-icon] { padding: .12em; border-radius: 50%; background: #10243d; color: var(--app-blue); }
+.appNav .avatar { font-size: 1.4em; margin: 0 auto; padding-top: 0.1rem;}
 /* Only the simulated UI becomes denser in an already-small landscape phone.
    The handset, section, overlay and 44px navigation targets keep their geometry. */
 @container (max-height: 300px) { .app .appBody { font-size: .78em; } }
