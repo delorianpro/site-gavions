@@ -8,6 +8,7 @@ const require = createRequire(import.meta.url);
 const axe = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
 const h = await openHarness(outputDir('app-tour-mobile-scene'));
 const ids = ['inicio', 'cameras', 'alertas', 'protecao', 'imoveis'];
+const bulletCounts = { inicio: 3, cameras: 3, alertas: 4, protecao: 4, imoveis: 3 };
 const results = [], recordings = [], traces = [];
 function check(name, pass, details) {
   results.push({ name, pass: !!pass, details });
@@ -17,18 +18,18 @@ function check(name, pass, details) {
 const snapshot = `(() => {
   const root = document.querySelector('[data-app-tour]'), stage = root.firstElementChild;
   const phone = root.querySelector('[data-phone]'), panel = root.querySelector('[role=tabpanel][data-active=true]');
-  const menu = root.querySelector('[role=tablist]'), details = panel.querySelector('[data-tour-details]');
-  const rect = e => { const r=e.getBoundingClientRect(); return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height}; };
+  const menu = root.querySelector('[role=tablist]'), details = panel.querySelector('[data-tour-details]'),siteCta=document.querySelector('[data-mobile-cta]'),header=document.querySelector('[data-header]');
+  const rect = e => { if(!e)return null;const r=e.getBoundingClientRect(); return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height}; };
   return {active:root.dataset.activeStep, screen:root.querySelector('[data-tour-screen]:not([hidden])').dataset.tourScreen,
     panel:panel.id, tab:root.querySelector('[aria-selected=true]').id, count:root.querySelectorAll('[data-phone]').length,
-    samePhone:phone===window.__scenePhone, phone:rect(phone), menu:rect(menu), stage:rect(stage), root:rect(root),
+    samePhone:phone===window.__scenePhone, phone:rect(phone), menu:rect(menu), gutter:parseFloat(getComputedStyle(root).getPropertyValue('--gutter')), stage:rect(stage), root:rect(root),
     start:root.getBoundingClientRect().top+scrollY, step:(root.getBoundingClientRect().height-stage.getBoundingClientRect().height)/5,
     expanded:root.dataset.expanded==='true', overlay:rect(panel), details:rect(details),
     detailsScroll:details.scrollTop, detailsHeight:details.scrollHeight, detailsClient:details.clientHeight,
     title:panel.querySelector('h3').textContent, bullets:panel.querySelectorAll('li').length,
     hiddenDetails:details.inert, header:rect(document.querySelector('[data-header]')), headerHidden:document.querySelector('[data-header]').inert,
     width:innerWidth,height:innerHeight,y:scrollY, overflow:document.documentElement.scrollWidth>innerWidth,
-    hint:root.querySelector('[data-visible]').dataset.visible, focus:document.activeElement.id,
+    chromeHidden:header.inert&&siteCta.inert&&siteCta.parentElement.inert&&getComputedStyle(header).visibility==='hidden'&&getComputedStyle(siteCta.parentElement).visibility==='hidden',chromeRestored:!header.inert&&!siteCta.inert&&!siteCta.parentElement.inert,localCta:!!root.querySelector('[data-tour-cta]'),hint:root.querySelector('[data-visible]').dataset.visible, focus:document.activeElement.id,
     screenOpacity:[...root.querySelectorAll('[data-tour-screen]')].map(e=>Number(getComputedStyle(e).opacity)),
     appNav:[...root.querySelector('[data-tour-screen]:not([hidden])').querySelectorAll('[data-app-navigation]')].map(e=>({id:e.dataset.appNavigation,...rect(e)}))};
 })()`;
@@ -68,11 +69,12 @@ async function finishWatch(sid,name,phone) {
   const frames=await h.evaluate(sid,'window.__sceneWatching=false;window.__sceneFrames');
   traces.push({name,frames});
   check(name+' handset stable in every animation frame',frames.length>2&&frames.every(f=>stable(phone,f.phone)&&f.samePhone&&f.count===1),{frames:frames.length});
+  check(name+' site header and CTA remain hidden throughout every frame',frames.every(f=>f.chromeHidden&&!f.localCta));
   check(name+' no blank intermediate screen',frames.every(f=>f.screenOpacity.reduce((a,b)=>a+b,0)>.85));
 }
 let failed;
 try {
-  for(const [width,height] of (process.env.QA_TOUR_EDGE_ONLY==='1' ? [] : [[320,568],[360,640],[375,667],[390,844],[393,852],[412,915],[430,932]])) {
+  for(const [width,height] of (process.env.QA_TOUR_EDGE_ONLY==='1' ? [] : [[320,568],[360,640],[375,667],[390,844],[393,852],[412,915],[430,932]].filter(([width])=>!process.env.QA_TOUR_WIDTHS||process.env.QA_TOUR_WIDTHS.split(',').map(Number).includes(width)))) {
     const name=`${width}x${height}`,sid=await h.createPage(name,{width,height,mobile:true,readOnly:true});
     await h.evaluate(sid,`void(window.__scenePhone=document.querySelector('#app [data-phone]'))`);
     let s=await state(sid);
@@ -83,7 +85,7 @@ try {
     check(name+' native entry with first screen and hidden header',synced(s,'inicio')&&s.headerHidden&&s.menu.top>=0&&s.phone.bottom<=height+1,s);
     check(name+' initial exploration hint',s.hint==='true');
     const phone=s.phone;
-    const expected=Math.min(width*.94,(height-s.menu.bottom-8)/2.1);
+    const expected=Math.min(width-2*s.gutter-16,(height-s.menu.bottom-4)/2.1);
     check(name+' maximizes width within available height and keeps ratio',Math.abs(phone.width-expected)<2&&Math.abs(phone.height/phone.width-2.1)<.01,{phone,expected});
     check(name+' all five menu controls visible',await h.evaluate(sid,`[...document.querySelectorAll('[data-tour-tab]')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})`));
     const record = process.env.QA_TOUR_RECORD==='1' && [320,390].includes(width) ? await h.record(sid,'scene-'+name) : null;
@@ -106,7 +108,7 @@ try {
     check(name+' hint stays dismissed after return',s.hint==='false');
     for(const id of ids) {
       await select(sid,id);s=await state(sid);
-      check(name+' collapsed summary preserves the interface '+id,s.overlay.height<s.phone.height*.5&&s.hiddenDetails&&s.bullets===4&&!s.overflow&&stable(phone,s.phone),s);
+      check(name+' collapsed summary preserves the interface '+id,s.overlay.height<s.phone.height*.5&&s.hiddenDetails&&s.bullets===bulletCounts[id]&&!s.overflow&&stable(phone,s.phone),s);
       const before=s;
       await watch(sid); await tap(sid,'[role=tabpanel][data-active=true] button[aria-expanded]');
       s=await state(sid);
@@ -146,11 +148,11 @@ try {
     }
     await select(sid,'imoveis');s=await state(sid);
     await gesture(sid,s.step*2);
-    s=await state(sid);check(name+' natural exit after last step',!s.headerHidden&&s.menu.bottom<0,s);
+    s=await state(sid);check(name+' natural exit restores site chrome after last step',s.chromeRestored&&!s.headerHidden&&s.menu.bottom<0,s);
     await gesture(sid,-s.step*2);s=await state(sid);
     check(name+' native upward reentry',s.headerHidden&&synced(s,'imoveis')&&stable(phone,s.phone),s);
     await jump(sid,s.start-160);s=await state(sid);
-    check(name+' upward exit restores header',!s.headerHidden&&!s.overflow,s);
+    check(name+' upward exit restores site header and CTA',s.chromeRestored&&!s.headerHidden&&!s.overflow,s);
     if(record)recordings.push(await record());
     await h.send('Page.close',{},sid);
   }
@@ -201,9 +203,13 @@ try {
     await tap(sid,'[role=tabpanel][data-active=true] button[aria-expanded]');
     s=await state(sid);
   }
-  await h.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:s.root.left+6,y:700}]},sid);
+  // The guide now extends past the phone. Its action occupies the old 700px
+  // origin, where Chromium retargets touch to that button. Exercise the exposed
+  // canvas so this remains a stage gesture rather than a native control swipe.
+  const flingStart=s.menu.bottom+Math.max(170,s.step+30);
+  await h.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:s.root.left+6,y:flingStart}]},sid);
   for(let i=1;i<=6;i++){
-    await h.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:s.root.left+6,y:700-i*85}]},sid);await sleep(12);
+    await h.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:s.root.left+6,y:flingStart-i*40}]},sid);await sleep(12);
   }
   await h.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]},sid);await sleep(900);
   let fling=await state(sid);

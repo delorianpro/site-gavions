@@ -47,12 +47,12 @@ const lightsVideoDuration = (sourceEvents.cut - sourceEvents.floodlight) / react
 const sirenCaptionOffset = (sourceEvents.sirenWaves-sourceEvents.siren)/reactionRate+captionEventDelay;
 
 export const narrativeContent = {
-  detection: { title: "A IA detecta uma pessoa.", detail: "" },
+  detection: { title: "A Gavions detecta uma pessoa.", detail: "" },
   siren: { title: "A sirene dispara.", detail: "Uma reação para inibir a invasão." },
   floodlight: { title: "Os refletores acendem.", detail: "A cena fica mais nítida." },
   notification: { title: "Seu celular toca, mesmo no silencioso.", detail: "" },
   whatsapp: { title: "Alerta no WhatsApp.", detail: "" },
-  playback: { title: "Evidências prontas para baixar.", detail: "Baixe o vídeo em MP4." },
+  playback: { title: "Evidências prontas para baixar em MP4.", detail: "" },
   escape: { title: "A ameaça se afasta.", detail: "" },
   closeAlert: { title: "Controle na palma da mão.", detail: "Silencie a sirene e desligue as luzes." },
   protected: { title: "Sua empresa segue protegida.", detail: "Monitoramento sempre ativo." },
@@ -66,7 +66,7 @@ export const descriptionEntries = {
   floodlight: [narrativeContent.floodlight.detail],
   notification: [],
   whatsapp: [],
-  playback: [narrativeContent.playback.detail],
+  playback: [],
   escape: [],
   closeAlert: [narrativeContent.closeAlert.detail],
   protected: [narrativeContent.protected.detail],
@@ -92,14 +92,13 @@ export function captionBeats(id: CaptionId): CaptionBeat[] {
 }
 export const captionDurationFor = (id: CaptionId) => captionBeats(id).at(-1)!.end;
 const openingCaptionDurationFor = captionDurationFor;
-export const parallelContent = { detection: "Uma única detecção.", response: "Respostas simultâneas.", detail: "" } as const;
-export const parallelTiming = { introductionEnd: 1.4, icons: 1.45, response: 1.9, typing: 3.25 } as const;
-export const parallelDuration = 3.8;
-export const parallelNotice = `${parallelContent.detection} Sirene, refletores e notificações. ${parallelContent.response}`;
+export const parallelContent = { response: "Respostas simultâneas.", detail: "" } as const;
+export const parallelTiming = { icons: 0, response: .45, typing: 1.8 } as const;
+export const parallelDuration = 2.35;
+export const parallelNotice = `Sirene, refletores e notificações. ${parallelContent.response}`;
 const openingScenes: readonly NarrativeScene[] = [
   { id: "approach", kind: "video", src: media.intrusion, in: 0, out: sourceEvents.detection, rate: 1 },
-  { id: "detection", kind: "hold", src: media.intrusion, frame: sourceEvents.detection, duration: captionEventDelay+openingCaptionDurationFor("detection") },
-  { id: "gate", kind: "video", src: media.intrusion, in: sourceEvents.detection, out: sourceEvents.siren, rate: 1 },
+  { id: "detection", kind: "video", src: media.intrusion, in: sourceEvents.detection, out: sourceEvents.siren, rate: 1 },
   { id: "reaction", kind: "video", src: media.intrusion, in: sourceEvents.siren, out: sourceEvents.floodlight, rate: reactionRate },
   { id: "reaction-lights", kind: "video", src: media.intrusion, in: sourceEvents.floodlight, out: sourceEvents.cut, rate: reactionRate },
   // Both physical reactions run before reading holds. Never freeze frame 82:
@@ -112,14 +111,15 @@ export const openingTimeline = compileTimeline(openingScenes);
 export const openingDuration = openingTimeline.at(-1)!.end;
 
 // One controller owns both video surfaces and all phone animation clocks.
+export const phoneEntryTiming = { duration: .65, fade: .6 } as const;
 const phoneScenes: readonly NarrativeScene[] = [
-  { id: "phone-enter", kind: "interface", screen: "notification", presentation: "phone", equipment: "active", duration: 1 },
+  { id: "phone-enter", kind: "interface", screen: "notification", presentation: "phone", equipment: "active", duration: phoneEntryTiming.duration },
   { id: "notification", kind: "interface", screen: "notification", presentation: "phone", equipment: "active", duration: 5.8 },
-  { id: "whatsapp", kind: "interface", screen: "whatsapp", presentation: "phone", equipment: "active", duration: 9.2 },
+  { id: "whatsapp", kind: "interface", screen: "whatsapp", presentation: "phone", equipment: "active", duration: 7.7 },
   { id: "open-home", kind: "interface", screen: "opening-home", presentation: "phone", equipment: "active", duration: .85 },
   { id: "home-entry", kind: "interface", screen: "home", presentation: "phone", equipment: "active", duration: 2.4 },
   { id: "open-event", kind: "interface", screen: "opening", presentation: "phone", equipment: "active", duration: .9 },
-  { id: "playback", kind: "hold", src: media.intrusion, frame: sourceEvents.lastFrame, presentation: "phone", screen: "player", equipment: "active", duration: Math.max(4.6,captionDurationFor("playback")+captionEventDelay) },
+  { id: "playback", kind: "hold", src: media.intrusion, frame: sourceEvents.lastFrame, presentation: "phone", screen: "player", equipment: "active", duration: Math.max(2.4,captionDurationFor("playback")+captionEventDelay) },
   { id: "escape", kind: "video", src: media.escape, in: 0, out: 83 / 24, rate: 1, presentation: "phone", screen: "player", equipment: "active" },
   { id: "escape-clear", kind: "image", src: media.activePreview, alt: "Galpão Central, sem o suspeito, com sirene e refletor ativos", presentation: "phone", screen: "player", equipment: "active", duration: Math.max(2,captionDurationFor("escape")+captionEventDelay-83/24) },
   { id: "return-home", kind: "interface", screen: "returning-home", presentation: "phone", equipment: "active", duration: .7 },
@@ -130,11 +130,15 @@ const phoneScenes: readonly NarrativeScene[] = [
   { id: "protected", kind: "interface", screen: "home", presentation: "phone", equipment: "protected", duration: Math.max(4.7,captionDurationFor("protected")+.25) },
 ];
 export const closingContent = { detection: "Pessoa detectada.", active: "Proteção acionada.", escape: "Ameaça afastada.", promise: "Segurança que não apenas observa.", response: "Reage!" } as const;
+export const summaryTiming = { start: .65, interval: .65, enter: .3, hold: 1, exit: .25 } as const;
+export const summaryDuration = summaryTiming.start+2*summaryTiming.interval+summaryTiming.enter+summaryTiming.hold+summaryTiming.exit;
+// End on the last entrance's final pose; the signature remains on screen.
+export const signatureTiming = { logo: 0, promise: .5, response: 1.35, fade: .4 } as const;
 const endingScenes: readonly NarrativeScene[] = [
-  { id: "closing-detection", kind: "interface", screen: "home", presentation: "ending", equipment: "protected", duration: 2.4 },
-  { id: "closing-active", kind: "interface", screen: "home", presentation: "ending", equipment: "protected", duration: 1.9 },
-  { id: "closing-escape", kind: "interface", screen: "home", presentation: "ending", equipment: "protected", duration: 2.1 },
-  { id: "signature", kind: "interface", screen: "home", presentation: "ending", equipment: "protected", duration: 4 },
+  { id: "closing-detection", kind: "interface", screen: "home", presentation: "ending", equipment: "protected", duration: summaryTiming.start+summaryTiming.interval },
+  { id: "closing-active", kind: "interface", screen: "home", presentation: "ending", equipment: "protected", duration: summaryTiming.interval },
+  { id: "closing-escape", kind: "interface", screen: "home", presentation: "ending", equipment: "protected", duration: summaryTiming.enter+summaryTiming.hold+summaryTiming.exit },
+  { id: "signature", kind: "interface", screen: "home", presentation: "ending", equipment: "protected", duration: signatureTiming.response+signatureTiming.fade },
 ];
 export const timeline = compileTimeline([...openingScenes, ...phoneScenes, ...endingScenes]);
 export const duration = timeline.at(-1)!.end;
@@ -164,7 +168,7 @@ export const captionEvents = {
   floodlight: { mediaTime: sourceEvents.floodlight, time: lights.start },
 } as const;
 export const captions = [
-  { id: "detection", start: captionEvents.detection.time+captionEventDelay, end: detection.end, ...narrativeContent.detection },
+  { id: "detection", start: captionEvents.detection.time, end: lights.start-.15, ...narrativeContent.detection },
   { id: "siren", start: captionEvents.siren.time+captionEventDelay, end: captionEvents.siren.time+captionEventDelay+openingCaptionDurationFor("siren"), ...narrativeContent.siren },
   { id: "floodlight", start: openingScene("lights-detail").start, end: openingScene("lights-detail").start+openingCaptionDurationFor("floodlight"), ...narrativeContent.floodlight },
   { id: "notification", start: phoneScene("notification").start+captionEventDelay, end: phoneScene("notification").end, ...narrativeContent.notification },
@@ -186,7 +190,8 @@ export function captionAt(time: number, reduced: boolean, presentedMediaTime = m
   const beats = captionBeats(caption.id);
   // A title without a continuation leaves after its reading hold. It must not
   // return when an enlarged phone message settles back into the handset.
-  if (beats.at(-1)!.kind === "detail") beats.at(-1)!.end = caption.end-caption.start;
+  // Detection stays over the moving approach until just before illumination.
+  if (caption.id === "detection" || beats.at(-1)!.kind === "detail") beats.at(-1)!.end = caption.end-caption.start;
   const age = time-caption.start;
   const phase = beats.find(beat => age >= beat.start && age < beat.end) ?? null;
   if (!phase) return { ...caption, phase: null, entries: [], fullText: "", visibleText: "", typing: false, opacity: 0 };
@@ -212,7 +217,7 @@ export function parallelAt(time: number, reduced: boolean) {
   const hasDetail = parallelContent.detail.length > 0;
   const typingStart = parallelTiming.typing;
   const responseEnd = hasDetail ? typingStart-reading.gap : end;
-  return { opacity: pose(0), detection: pose(0,parallelTiming.introductionEnd), icons: pose(parallelTiming.icons,responseEnd), response: pose(parallelTiming.response,responseEnd), detail: hasDetail ? pose(typingStart) : 0,
+  return { opacity: pose(0), icons: pose(parallelTiming.icons,responseEnd), response: pose(parallelTiming.response,responseEnd), detail: hasDetail ? pose(typingStart) : 0,
     visible: typedCharactersAt(parallelContent.detail,age-typingStart,reduced) };
 }
 
@@ -222,11 +227,15 @@ export function endingAt(time: number, reduced: boolean) {
   const scene=sceneAt(time);
   if(scene.presentation!=="ending")return null;
   const age=time-endingStart,local=time-scene.start;
-  const text=scene.id==="closing-detection"?closingContent.detection:scene.id==="closing-active"?closingContent.active:scene.id==="closing-escape"?closingContent.escape:null;
-  const start=scene.id==="closing-detection"?.65:0;
-  const fade=(from:number)=>reduced?Number(local>=from):smooth((local-from)/.4);
-  return { age, text, green:scene.id==="closing-escape", signature:scene.id==="signature", backdrop:reduced?1:smooth(age/.65),
-    company:reduced?0:1-smooth((age-1)/3), opacity:text?(reduced?Number(local>=start):envelope(local,start,scene.end-scene.start)):1,
-    logo:fade(0),promise:fade(.5),response:fade(1.35) };
+  const signature=scene.id==="signature";
+  const phrases=[closingContent.detection,closingContent.active,closingContent.escape].map((text,index)=>{
+    const start=summaryTiming.start+index*summaryTiming.interval;
+    return { text, green:index===2, opacity:reduced?Number(age>=start):smooth((age-start)/summaryTiming.enter) };
+  });
+  const text=signature?null:phrases.filter(phrase=>phrase.opacity>0).map(phrase=>phrase.text).join(" ")||closingContent.detection;
+  const fade=(from:number)=>reduced?Number(local>=from):smooth((local-from)/signatureTiming.fade);
+  return { age, text, phrases, signature, backdrop:reduced?1:smooth(age/.65),
+    company:reduced?0:1-smooth((age-1)/Math.min(3,summaryDuration-1)), summaryOpacity:reduced?1:smooth((summaryDuration-age)/summaryTiming.exit),
+    logo:fade(signatureTiming.logo),promise:fade(signatureTiming.promise),response:fade(signatureTiming.response) };
 }
 export const nextScenes: readonly NarrativeScene[] = [];

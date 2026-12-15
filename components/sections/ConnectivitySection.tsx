@@ -11,7 +11,7 @@ export function ConnectivitySection() {
         <Reveal className={styles.dataCard} aria-hidden="true">
           <div className={styles.dcHead}>
             <span className={shared.cic}><Icon name="signal" /></span>
-            <span><b>Uso da franquia</b><small>Obra Jardim Europa · chip 4G</small></span>
+            <span><b>Uso da franquia</b><small>Obra Jardim Europa · internet móvel</small></span>
           </div>
           <p className={styles.dcBig}><b>11,6 GB</b>{" de 30 GB"}</p>
           <div className={styles.bar}>
@@ -40,12 +40,11 @@ export function ConnectivitySection() {
         <Reveal>
           <p className={shared.eyebrow}>Sem internet fixa?</p>
           <h2>Obra e local isolado também ficam protegidos</h2>
-          <p className={shared.sub} data-description="">A Gavions funciona com chip 4G e cuida da sua franquia de dados.</p>
+          <p className={shared.sub} data-description="">A Gavions funciona com internet móvel de alta velocidade e gerencia de forma inteligente o consumo de dados.</p>
           <ul className={`${shared.ticks} ${styles.ticks}`}>
-            <li>Consumo medido no próprio equipamento, no ciclo da sua operadora</li>
-            <li>Perto do limite, entra em economia: a gravação continua e só o vídeo pela internet pausa até a franquia renovar</li>
-            <li>Alertas, sirene e WhatsApp continuam funcionando durante a economia</li>
-            <li>Roteador 4G travou? Com o módulo de relés, a central o reinicia sozinha</li>
+            <li>Controle automático do consumo de dados, com acompanhamento e renovação automática do ciclo conforme sua operadora.</li>
+            <li>Proteção e gravação continuam mesmo no modo economia. Apenas a transmissão de vídeo pela internet é pausada até a renovação da franquia.</li>
+            <li>Alertas, sirene e notificações pelo WhatsApp continuam funcionando durante o modo economia.</li>
           </ul>
         </Reveal>
       </div>

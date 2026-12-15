@@ -5,18 +5,31 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { Icon } from "@/components/icons/Icon";
 import { track } from "@/lib/analytics";
 import { NarrativeController, initialSnapshot, narrativeDuration } from "@/lib/na-pratica/controller";
-import { captionAt, closingContent, endingAt, equipmentImages, media, narrativeContent, parallelAt, parallelContent, parallelNotice, phoneScene, sourceEvents, timeline } from "@/lib/na-pratica/timeline";
+import { captionAt, closingContent, endingAt, equipmentImages, media, narrativeContent, parallelAt, parallelNotice, phoneEntryTiming, phoneScene, sourceEvents, timeline } from "@/lib/na-pratica/timeline";
 import { personBounds } from "@/lib/na-pratica/tracking";
 import { MessageFocus } from "@/components/na-pratica/MessageFocus";
 import { InstitutionalEnding } from "@/components/na-pratica/InstitutionalEnding";
 import { messageFocusAt } from "@/lib/na-pratica/focus";
 import { NarrativePhone } from "@/components/na-pratica/NarrativePhone";
-import { mobileFramingAt } from "@/lib/na-pratica/mobile-framing";
+import { mobileFramingAt, mobileMediaAt } from "@/lib/na-pratica/mobile-framing";
 import { useAppTourImmersionController } from "@/components/layout/AppTourImmersionProvider";
 import shared from "@/components/ui/Primitives.module.css";
 import styles from "./DetectionSimulation.module.css";
 
 const clockLabel = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds) % 60).padStart(2, "0")}`;
+
+// Seven-segment glyphs keep the camera timestamp independent of font loading.
+const clockSegments = ["M3 1h10l-2 2H5Z", "M14 2v10l-2-2V4Z", "M14 14v10l-2-2v-6Z", "M3 25h10l-2-2H5Z", "M2 14v10l2-2v-6Z", "M2 2v10l2-2V4Z", "M3 13l2-1h6l2 1-2 1H5Z"];
+const clockDigits = [[0,1,2,3,4,5], [0,1,3,4,6], [1,2], [1,2,5,6]];
+function CameraClock({ time, reduced }: { time: number; reduced: boolean }) {
+  return <time className={styles.recordingClock} dateTime="02:14" title="Horário da ocorrência: 02:14" data-camera-clock="">
+    <span className={shared.sr}>02:14</span>
+    <svg viewBox="0 0 78 26" aria-hidden="true">
+      {clockDigits.map((segments,index) => <g key={index} transform={`translate(${index*18+(index>1?6:0)} 0)`}>{segments.map(segment => <path key={segment} d={clockSegments[segment]} />)}</g>)}
+      <g data-clock-colon="" opacity={reduced || Math.floor(time*2)%2===0 ? 1 : 0}><rect x="37" y="7" width="2" height="3" rx=".5" /><rect x="37" y="17" width="2" height="3" rx=".5" /></g>
+    </svg>
+  </time>;
+}
 
 function TypedPhrase({ text, visible }: { text: string; visible: number }) {
   // Keep complete words in the layout while revealing their letters. Line breaks
@@ -28,11 +41,22 @@ function TypedPhrase({ text, visible }: { text: string; visible: number }) {
   })}</>;
 }
 
+function cacheFrame(surface: HTMLVideoElement, frames: WeakMap<HTMLVideoElement, HTMLCanvasElement>) {
+  if (surface.readyState < 2 || surface.seeking) return null;
+  let frame=frames.get(surface);
+  if(!frame){frame=document.createElement("canvas");frame.width=1280;frame.height=720;frames.set(surface,frame);}
+  frame.getContext("2d",{alpha:false})?.drawImage(surface,0,0,1280,720);
+  return frame;
+}
+
 export function SimulationPlayer() {
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const phoneVideo = useRef<HTMLVideoElement>(null);
   const mirror = useRef<HTMLCanvasElement>(null);
+  const cameraFreeze = useRef<HTMLCanvasElement>(null);
+  const phoneFreeze = useRef<HTMLCanvasElement>(null);
+  const frames = useRef(new WeakMap<HTMLVideoElement, HTMLCanvasElement>());
   const [fullscreenActive,setFullscreenActive] = useState(false);
   const phoneFit = useRef<HTMLDivElement>(null);
   const inspected = useRef(false);
@@ -77,7 +101,8 @@ export function SimulationPlayer() {
     const element = stage.current;
     if (!element) return;
     const header = document.querySelector<HTMLElement>("[data-header]");
-    // This layout depends only on the viewport, never on the current scene.
+    // Measure the fixed endpoints once per viewport. The narrative clock blends
+    // only the mobile presentation; neither the player nor the app is resized.
     // The phone keeps its complete 360 × 756 interface; only its outer scale changes.
     const measure = () => {
       element.style.setProperty("--player-header", `${header?.getBoundingClientRect().height ?? 72}px`);
@@ -104,6 +129,26 @@ export function SimulationPlayer() {
         element.style.setProperty("--physical-x", `${(width - previewWidth) / 2}px`);
         element.style.setProperty("--physical-y", `${12 + 756 * scale + 8}px`);
         element.style.setProperty("--physical-width", `${previewWidth}px`);
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const narrativeSize = Math.max(1.25*rem, Math.min(1.65*rem, width*.062));
+        const context = document.createElement("canvas").getContext("2d");
+        if (context) context.font = `600 ${narrativeSize}px ${getComputedStyle(element).getPropertyValue("--practice-title") || "sans-serif"}`;
+        const words = Object.values(narrativeContent).flatMap(content => `${content.title} ${content.detail}`.split(/\s+/u));
+        const copyMinimum = Math.ceil(Math.max(...words.map(word => context?.measureText(word).width ?? narrativeSize*7)) + 6);
+        const copyHeightMinimum = Math.max(160, narrativeSize*1.22*5+16);
+        const availableHeight = height-88-24;
+        const largeWidth = Math.max(1, Math.min(filmWidth, (availableHeight-copyHeightMinimum-16)*16/9));
+        const largeHeight = largeWidth*9/16;
+        const pairedScale = Math.max(.01, Math.min(scale*.84, filmWidth*.46/360, (filmWidth-copyMinimum-16)/360, (availableHeight-largeHeight-16)/756));
+        const topHeight = Math.max(pairedScale*756, copyHeightMinimum);
+        const topY = Math.max(12, (height-88-topHeight-16-largeHeight)/2);
+        element.style.setProperty("--mobile-paired-scale", `${pairedScale}`);
+        element.style.setProperty("--mobile-paired-phone-y", `${topY+(topHeight-pairedScale*756)/2}px`);
+        element.style.setProperty("--mobile-paired-copy-x", `${12+pairedScale*360+16}px`);
+        element.style.setProperty("--mobile-paired-copy-y", `${topY}px`);
+        element.style.setProperty("--mobile-paired-copy-height", `${topHeight}px`);
+        element.style.setProperty("--mobile-paired-media-y", `${topY+topHeight+16}px`);
+        element.style.setProperty("--mobile-paired-media-width", `${largeWidth}px`);
         element.style.setProperty("--tap-size", "28px");
         element.dataset.phoneTools = scale < .55 ? "stacked" : "row";
         return;
@@ -180,7 +225,10 @@ export function SimulationPlayer() {
     window.addEventListener("resize", measure);
     document.addEventListener("fullscreenchange", measure);
     measure();
+    let mounted = true;
+    void document.fonts.ready.then(() => { if (mounted && element.dataset.mobileComposition === "portrait") measure(); });
     return () => {
+      mounted = false;
       observer.disconnect();
       window.removeEventListener("resize", measure);
       document.removeEventListener("fullscreenchange", measure);
@@ -190,8 +238,13 @@ export function SimulationPlayer() {
   useEffect(() => {
     if (!stage.current || !video.current || !phoneVideo.current) return;
     const player = new NarrativeController(video.current, timeline, setState, scene => scene.presentation === "phone" ? phoneVideo.current! : video.current!, surface => {
-      const canvas=mirror.current;
-      if(canvas&&surface===phoneVideo.current&&surface.readyState>=2)canvas.getContext("2d",{alpha:false})?.drawImage(surface,0,0,1280,720);
+      const frame=cacheFrame(surface,frames.current),canvas=mirror.current;
+      if(frame&&canvas&&surface===phoneVideo.current)canvas.getContext("2d",{alpha:false})?.drawImage(frame,0,0,1280,720);
+    }, surface => {
+      // Latch the last committed pixels before mutating the visible decoder.
+      // This front buffer stays fixed until the new scene's layout commit.
+      const frame=frames.current.get(surface),canvas=surface===video.current?cameraFreeze.current:phoneFreeze.current;
+      if(frame&&canvas){canvas.getContext("2d",{alpha:false})?.drawImage(frame,0,0,1280,720);canvas.style.visibility="visible";}
     });
     controller.current = player;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -260,8 +313,13 @@ export function SimulationPlayer() {
   }, []);
 
   useLayoutEffect(()=>{
-    if(!state.loading&&mirror.current&&phoneVideo.current&&phoneVideo.current.readyState>=2)mirror.current.getContext("2d",{alpha:false})?.drawImage(phoneVideo.current,0,0,1280,720);
-  },[state.loading,state.sceneVersion]);
+    if(state.loading||state.error)return;
+    if(video.current)cacheFrame(video.current,frames.current);
+    const frame=phoneVideo.current?cacheFrame(phoneVideo.current,frames.current):null;
+    if(frame&&mirror.current)mirror.current.getContext("2d",{alpha:false})?.drawImage(frame,0,0,1280,720);
+    if(cameraFreeze.current)cameraFreeze.current.style.visibility="hidden";
+    if(phoneFreeze.current)phoneFreeze.current.style.visibility="hidden";
+  },[state.loading,state.sceneVersion,state.error]);
 
   const phoneMode = state.scene.presentation === "phone";
   const mobileFrame = mobileFramingAt(state.time, state.reduced);
@@ -269,19 +327,19 @@ export function SimulationPlayer() {
   const phoneSurface = phoneMode || endingMode;
   const physicalMode = phoneSurface && ["home", "opening-home", "opening", "player", "returning-home"].includes(state.scene.screen ?? "");
   const mirroredVideo = phoneMode && state.scene.screen === "player" && (state.scene.kind === "video" || state.scene.kind === "hold");
-  const focusedMessage = !fullscreenActive && !state.loading ? messageFocusAt(state.time,state.reduced,state.scene) : null;
+  const focusedMessage = !fullscreenActive ? messageFocusAt(state.time,state.reduced,state.scene) : null;
   const closing = endingAt(state.time,state.reduced);
-  const phoneProgress = Math.max(0, Math.min(1, (state.time - phoneScene("phone-enter").start) / .85));
+  const phoneProgress = Math.max(0, Math.min(1, (state.time - phoneScene("phone-enter").start) / phoneEntryTiming.fade));
   const equipment = state.lightsOverride ? (state.lightsOverride.on ? "closed" : "protected") : state.scene.equipment ?? "active";
   const transitionFrom = state.lightsOverride ? (state.lightsOverride.on ? undefined : "closed") : state.scene.transitionFrom;
   const lightsOff = state.lightsOverride ? !state.lightsOverride.on : state.scene.id === "lights-off";
   const equipmentProgress = state.reduced || state.lightsOverride?.instant ? 1 : Math.max(0, Math.min(1, (state.time - (state.lightsOverride?.time ?? state.scene.start)) / (lightsOff ? .12 : .85)));
   // Keep the night image opaque under the fading floodlight to preserve ambient light.
   const equipmentOpacity = transitionFrom && !lightsOff ? equipmentProgress : 1;
-  const caption = state.loading ? null : captionAt(state.time, state.reduced, state.mediaTime);
-  const parallel = state.loading ? null : parallelAt(state.time, state.reduced);
+  const caption = captionAt(state.time, state.reduced, state.mediaTime);
+  const parallel = parallelAt(state.time, state.reduced);
   const bounds = personBounds(state.mediaTime);
-  const detected = !phoneSurface && state.time >= timeline[1].start && !state.loading;
+  const detected = !phoneSurface && state.time >= timeline[1].start;
   const siren = state.mediaTime >= sourceEvents.siren;
   const floodlight = state.mediaTime >= sourceEvents.floodlight;
   const captionStyle = caption ? {
@@ -297,6 +355,7 @@ export function SimulationPlayer() {
     : state.scene.id === "notification" ? "Notificação Gavions. Pessoa detectada na Entrada principal. Galpão Central."
     : state.scene.id === "whatsapp" ? "WhatsApp de Gavions com foto da ocorrência. Galpão Central, Entrada principal, 02:14." : "";
   const playLabel = state.ended ? "Reproduzir demonstração novamente" : state.playing ? "Pausar demonstração" : "Reproduzir demonstração";
+  const progressTime = state.pendingTime ?? state.time;
   const inspectPhone = () => {
     if (!phoneFit.current?.requestFullscreen) return;
     const wasPlaying = state.playing;
@@ -310,14 +369,14 @@ export function SimulationPlayer() {
   return (
     <div ref={stage} className={`${styles.stage} ${phoneSurface ? styles.phonePresentation : ""}`} role="group" aria-label="Demonstração Gavions: detecção, notificações e controle da ocorrência" aria-describedby="practice-description"
       data-narrative="" data-presentation={endingMode ? "ending" : phoneMode ? "phone" : "cinema"} data-phone-preview={physicalMode} data-scene={state.scene.id} data-playing={state.playing} data-time={state.time.toFixed(3)} data-media-time={state.mediaTime.toFixed(3)} data-reduced={state.reduced} data-loading={state.loading}
-      style={{ "--mobile-fill": mobileFrame.fill, "--mobile-focus": mobileFrame.focus, "--mobile-person-x": bounds.x, "--mobile-person-y": bounds.y, "--mobile-person-width": bounds.w, "--mobile-person-height": bounds.h } as CSSProperties}>
+      style={{ "--mobile-fill": mobileFrame.fill, "--mobile-focus": mobileFrame.focus, "--mobile-pair": mobileMediaAt(state.time,state.reduced), "--mobile-person-x": bounds.x, "--mobile-person-y": bounds.y, "--mobile-person-width": bounds.w, "--mobile-person-height": bounds.h } as CSSProperties}>
       <div className={styles.picture}>
-        {phoneSurface && <div className={styles.phoneBackdrop} aria-hidden="true" style={{ opacity: state.reduced ? 1 : phoneProgress }}>
-          <Image src={equipmentImages[equipment]} width={1280} height={720} unoptimized loading="eager" alt="" style={{ opacity: equipmentOpacity }} />
-          {transitionFrom && <Image src={equipmentImages[transitionFrom]} width={1280} height={720} unoptimized loading="eager" alt="" style={{ opacity: 1 - equipmentProgress }} />}
-        </div>}
+        <div className={styles.phoneBackdrop} hidden={!phoneSurface} aria-hidden="true" style={{ opacity: state.reduced ? 1 : phoneProgress }}>
+          {Object.entries(equipmentImages).map(([state,src])=><Image key={state} src={src} width={1280} height={720} unoptimized loading="eager" alt="" style={{opacity:state===equipment?equipmentOpacity:state===transitionFrom?1-equipmentProgress:0,zIndex:state===transitionFrom?1:0}} />)}
+        </div>
         <div className={styles.cameraScene} data-sim-cam="" data-camera-viewport="">
         <video ref={video} className={styles.video} width="1280" height="720" preload="none" muted playsInline poster={media.poster} aria-hidden="true" disablePictureInPicture style={phoneSurface ? { opacity: endingMode ? 0 : 1 - phoneProgress, height: "auto", aspectRatio: "16 / 9" } : undefined} />
+        <canvas ref={cameraFreeze} className={`${styles.video} ${styles.freezeFrame}`} width="1280" height="720" data-video-freeze="camera" aria-hidden="true" style={phoneSurface ? {opacity:endingMode?0:1-phoneProgress,height:"auto",aspectRatio:"16 / 9"}:undefined} />
         {state.scene.kind === "image" && !phoneSurface && (
           // eslint-disable-next-line @next/next/no-img-element -- Same fixed cinematic stage; future timeline media.
           <img className={styles.sceneImage} src={state.scene.src} alt={state.scene.alt} />
@@ -325,7 +384,7 @@ export function SimulationPlayer() {
         <div className={styles.shade} aria-hidden="true" style={phoneSurface ? { opacity: endingMode ? 0 : 1-phoneProgress } : undefined} />
         <div className={styles.cameraMeta} aria-hidden="true" hidden={phoneSurface}>
           <span>Galpão Central <span className={styles.cameraName}>/ Entrada principal</span></span>
-          <span className={styles.recordingTime} title="Horário da gravação da câmera"><span className={styles.recordingLabel}>Gravação</span><span className={styles.recordingClock}><Icon name="clock" /><time dateTime="02:14">02:14</time></span></span>
+          <CameraClock time={state.time} reduced={state.reduced} />
         </div>
         {detected && <div className={styles.tracking} data-person-box="" aria-hidden="true" style={{ left: `var(--person-left, ${bounds.x * 100}%)`, top: `var(--person-top, ${bounds.y * 100}%)`, width: `var(--person-width, ${bounds.w * 100}%)`, height: `var(--person-height, ${bounds.h * 100}%)` }}>
           <span>Pessoa</span>
@@ -351,7 +410,7 @@ export function SimulationPlayer() {
             (event.shiftKey ? last : first)?.focus({ preventScroll: true });
           }
         }}>
-          <NarrativePhone state={state} focus={focusedMessage} videoRef={phoneVideo} onToggle={() => controller.current?.toggle()} onSeek={time => controller.current?.seek(time)} onSpeed={speed => controller.current?.setSpeed(speed)} onMute={muted => controller.current?.setMuted(muted)} onLightsChange={on => controller.current?.setLightsOn(on)} />
+          <NarrativePhone state={state} focus={focusedMessage} videoRef={phoneVideo} freezeRef={phoneFreeze} onToggle={() => controller.current?.toggle()} onSeek={time => controller.current?.seek(time)} onSpeed={speed => controller.current?.setSpeed(speed)} onMute={muted => controller.current?.setMuted(muted)} onLightsChange={on => controller.current?.setLightsOn(on)} />
           <button type="button" className={styles.closeInspect} onClick={() => void document.exitFullscreen()} aria-label="Fechar ampliação do aplicativo" title="Fechar ampliação do aplicativo" data-phone-collapse="">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
@@ -368,7 +427,6 @@ export function SimulationPlayer() {
       </div>
       {parallel && <div className={styles.parallelArea} aria-hidden="true" data-parallel="" style={{ opacity: parallel.opacity }}>
         <div className={styles.parallelComposition}>
-          {parallelContent.detection && <p className={`${styles.captionTitle} ${styles.parallelDetection}`} style={{ opacity: parallel.detection }}>{parallelContent.detection}</p>}
           <div className={styles.parallelIcons} data-parallel-icons="" style={{ opacity: parallel.icons, transform: state.reduced ? "none" : `translateY(${(1-parallel.icons)*4}px)` }}>
             <span><Icon name="siren" /><span>Sirene</span></span>
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m4 5 12-2 2 10-12 2zM9 15v5m-3 0h7m7-14 2-1m-2 5h3m-3 4 2 1" /></svg><span>Refletores</span></span>
@@ -384,11 +442,11 @@ export function SimulationPlayer() {
         <button type="button" disabled={!ready} onClick={() => controller.current?.toggle()} aria-label={playLabel} title={playLabel} data-narrative-play="">
           {state.playing ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg> : <Icon name="play" />}
         </button>
-        <input className={styles.progress} data-narrative-progress="" type="range" min="0" max={narrativeDuration} step="0.05" value={state.time} disabled={!ready}
-          aria-label="Progresso da demonstração" aria-valuetext={`${Math.round(state.time)} de ${Math.round(narrativeDuration)} segundos`}
-          style={{ "--progress": `${state.time / narrativeDuration * 100}%` } as CSSProperties}
+        <input className={styles.progress} data-narrative-progress="" type="range" min="0" max={narrativeDuration} step="0.05" value={progressTime} disabled={!ready}
+          aria-label="Progresso da demonstração" aria-valuetext={`${Math.round(progressTime)} de ${Math.round(narrativeDuration)} segundos`}
+          style={{ "--progress": `${progressTime / narrativeDuration * 100}%` } as CSSProperties}
           onChange={event => controller.current?.seek(Number(event.target.value))} />
-        <span className={styles.elapsed} aria-hidden="true">{clockLabel(state.time)} <span>/ {clockLabel(narrativeDuration)}</span></span>
+        <span className={styles.elapsed} aria-hidden="true">{clockLabel(progressTime)} <span>/ {clockLabel(narrativeDuration)}</span></span>
         <button type="button" disabled={!ready || !phoneMode || !canInspect} style={{ visibility: phoneMode && canInspect ? "visible" : "hidden" }} onClick={inspectPhone} aria-label="Ampliar aplicativo em tela cheia" title="Ampliar aplicativo em tela cheia (pausa a demonstração)" data-phone-expand="">
           <Icon name="maximize" />
         </button>
@@ -398,7 +456,7 @@ export function SimulationPlayer() {
       </div>
       <p id="practice-description" className={shared.sr}>Demonstração ilustrativa, sem som. Às 02:14, uma pessoa se aproxima do portão do Galpão Central. {[narrativeContent.detection, narrativeContent.siren, narrativeContent.floodlight, narrativeContent.notification, narrativeContent.whatsapp, narrativeContent.playback, narrativeContent.escape, narrativeContent.closeAlert, narrativeContent.protected].map(content => `${content.title} ${content.detail}`).join(" ")} Proteção acionada. {parallelNotice} {Object.values(closingContent).join(" ")} Os tempos da apresentação não representam a latência do sistema.</p>
       <span className={shared.sr} role="status">{state.error ? "Vídeo indisponível" : state.ended ? "Demonstração concluída. Segurança que não apenas observa. Reage! Empresa protegida, sirene e refletores desligados. Monitoramento ativo." : closing ? closing.text ?? `${closingContent.promise} ${closingContent.response}` : sceneStatus ? `${state.playing ? "" : "Demonstração pausada. "}${sceneStatus}` : state.playing ? "Demonstração em reprodução" : "Demonstração pausada"}</span>
-      <noscript><p className={styles.noScript}>Ative o JavaScript para reproduzir a demonstração. A IA detecta a pessoa, a sirene dispara e o refletor acende.</p></noscript>
+      <noscript><p className={styles.noScript}>Ative o JavaScript para reproduzir a demonstração. A Gavions detecta uma pessoa, a sirene dispara e o refletor acende.</p></noscript>
     </div>
   );
 }

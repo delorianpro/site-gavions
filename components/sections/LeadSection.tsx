@@ -13,7 +13,7 @@ export function LeadSection() {
         <Reveal>
           <p className={shared.eyebrow}>Demonstração</p>
           <h2>Veja a Gavions funcionando antes de decidir</h2>
-          <p className={shared.sub} data-description="">Conte um pouco sobre o seu local. A gente retorna para entender suas câmeras, mostrar o app em ação e montar a proposta.</p>
+          <p className={shared.sub} data-description="">Conte um pouco sobre seu local. A gente retorna para entender suas necessidades, mostrar a Gavions em ação e montar a proposta personalizada.</p>
           <ol className={styles.next}>
             <li><span>1</span><div>
                 <b>Retornamos pelo WhatsApp</b>
@@ -21,14 +21,14 @@ export function LeadSection() {
               </div></li>
             <li><span>2</span><div>
                 <b>Avaliamos o que você já tem</b>
-                <small>Câmeras, rede, internet e pontos que precisam de proteção.</small>
+                <small>Para você economizar, avaliamos sua estrutura atual e identificamos o que pode ser aproveitado.</small>
               </div></li>
             <li><span>3</span><div>
                 <b>Mostramos o app e enviamos a proposta</b>
-                <small>Sem compromisso.</small>
+                <small>Demonstração gratuita e sem compromisso!</small>
               </div></li>
           </ol>
-          <p className={styles.heritage}><Icon name="zap" />Desenvolvida pela Delorian, empresa especializada em automação, segurança eletrônica e tecnologias inteligentes de proteção patrimonial.</p>
+          <p className={styles.heritage}><Icon name="zap" />Desenvolvida pela Delorian, especialista em automação, segurança eletrônica e tecnologias inteligentes de proteção patrimonial.</p>
         </Reveal>
         <LeadFormCard />
       </div>

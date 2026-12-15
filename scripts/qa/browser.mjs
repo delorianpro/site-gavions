@@ -143,8 +143,8 @@ export async function openHarness(output) {
         try {
             if (message.method === "Page.screencastFrame") {
                 const recording = recordings.get(message.sessionId);
-                if (recording && (!recording.length || message.params.metadata.timestamp - recording.at(-1).timestamp >= .18)) {
-                    recording.push({ data: message.params.data, timestamp: message.params.metadata.timestamp });
+                if (recording && (!recording.frames.length || message.params.metadata.timestamp - recording.frames.at(-1).timestamp >= recording.minInterval)) {
+                    recording.frames.push({ data: message.params.data, timestamp: message.params.metadata.timestamp });
                 }
                 await send("Page.screencastFrameAck", { sessionId: message.params.sessionId }, message.sessionId);
                 return;
@@ -249,10 +249,10 @@ export async function openHarness(output) {
         const result = await send("Page.captureScreenshot", params, sessionId);
         await writeFile(path.join(output, name), Buffer.from(result.data, "base64"));
     }
-    async function record(sessionId, name) {
+    async function record(sessionId, name, { minInterval = .18, maxWidth = 480, maxHeight = 1100 } = {}) {
         const frames = [];
-        recordings.set(sessionId, frames);
-        await send("Page.startScreencast", { format: "jpeg", quality: 80, maxWidth: 480, maxHeight: 1100, everyNthFrame: 1 }, sessionId);
+        recordings.set(sessionId, { frames, minInterval });
+        await send("Page.startScreencast", { format: "jpeg", quality: 80, maxWidth, maxHeight, everyNthFrame: 1 }, sessionId);
         return async () => {
             await send("Page.stopScreencast", {}, sessionId);
             recordings.delete(sessionId);

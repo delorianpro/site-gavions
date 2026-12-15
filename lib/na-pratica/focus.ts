@@ -3,7 +3,7 @@ const smooth = (value: number) => { const t=Math.max(0,Math.min(1,value));return
 // The narrative clock also reserves the return and the following app gesture.
 export const focusTiming = {
   notification: { start: 2.45, enter: .55, holdEnd: 5, end: 5.55 },
-  whatsapp: { start: 2.15, enter: .55, holdEnd: 6.7, end: 7.25 },
+  whatsapp: { start: 2.15, enter: .55, holdEnd: 5.2, end: 5.75 },
 } as const;
 
 export function messageFocusAt(time: number, reduced: boolean, scene: { id: string; start: number }) {

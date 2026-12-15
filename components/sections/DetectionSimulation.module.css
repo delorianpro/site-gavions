@@ -10,22 +10,20 @@
 .phoneFit:fullscreen [data-narrative-phone] { inset: auto; left: 50%; top: 50%; translate: -50% -50%; scale: var(--inspect-scale, 1); }
 .phoneFit:fullscreen .closeInspect { display: grid; place-items: center; position: absolute; z-index: 10; top: 8px; right: 8px; width: 44px; height: 44px; border: 1px solid #738078; border-radius: 50%; background: #0b1411; color: #fff; cursor: pointer; }
 .closeInspect svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-.phoneBackdrop { position: absolute; inset: 0; overflow: hidden; background: #06100c; }
-.phoneBackdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgb(3 23 14 / .34), rgb(2 12 8 / .18) 60%, rgb(4 19 12 / .28)); }
+.phoneBackdrop { position: absolute; inset: 0; isolation: isolate; overflow: hidden; background: #06100c; }
+.phoneBackdrop::after { content: ""; position: absolute; z-index: 2; inset: 0; background: linear-gradient(135deg, rgb(3 23 14 / .34), rgb(2 12 8 / .18) 60%, rgb(4 19 12 / .28)); }
 .phoneBackdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(10px) brightness(.21) saturate(.72); transform: scale(1.06); }
 .physicalScene { position: absolute; z-index: 3; left: var(--physical-x); top: var(--physical-y); width: var(--physical-width); aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: #040b08; }
 .physicalScene img, .physicalScene canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .physicalScene > span { position: absolute; inset: auto 0 0; padding: 14px 6px 5px; color: #fff; font-size: clamp(8px, 1.1cqw, 12px); background: linear-gradient(transparent, #000b); }
 .cameraMeta[hidden] { display: none; }
 .video, .sceneImage { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.freezeFrame { visibility: hidden; pointer-events: none; }
 .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(0 8 5 / .38), transparent 18%, transparent 84%, rgb(0 8 5 / .72)); }
 .cameraMeta { position: absolute; inset: 24px 28px auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; color: #f0f5f2; font-size: .875rem; font-weight: 500; letter-spacing: .02em; text-shadow: 0 1px 4px #000, 0 2px 10px #0008; }
 .cameraName { color: #c2cec8; }
-.recordingTime { display: flex; align-items: center; gap: 10px; flex: none; white-space: nowrap; line-height: 1.2; }
-.recordingLabel { color: #dce4df; font-size: .75rem; font-weight: 500; }
-.recordingClock { display: flex; align-items: center; gap: 6px; filter: drop-shadow(0 1px 2px #000b); }
-.recordingClock svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; }
-.cameraMeta time { font-family: var(--practice-title), sans-serif; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.recordingClock { display: block; flex: none; padding: 5px 7px; border-radius: 3px; background: #000; color: #f4f7f5; }
+.recordingClock svg { display: block; width: 4.5rem; height: 1.5rem; fill: currentColor; }
 .tracking { position: absolute; border: 1.5px solid #67f18d; border-radius: 2px; box-shadow: 0 0 0 1px rgb(0 0 0 / .22); pointer-events: none; }
 .tracking span { position: absolute; left: -1.5px; bottom: calc(100% + 5px); padding: 2px 7px; color: #a5ffbd; background: #062411; border: 1px solid #4dca72; border-radius: 3px; font-size: .875rem; line-height: 1.4; }
 .equipment { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke-width: 1.4; }
@@ -45,12 +43,11 @@
 .typePending { visibility: hidden; }
 /* Keep each physical cue near its reference throughout the phrase sequence. */
 .stage .captionArea[data-anchor] { bottom: auto; align-items: flex-start; }
-.stage .captionArea[data-anchor="detection"] { left: calc(var(--camera-x) + var(--camera-width) * .49); top: calc(var(--camera-y) + var(--camera-width) * .29); width: calc(var(--camera-width) * .34); }
+.stage .captionArea[data-anchor="detection"] { left: calc(var(--camera-x) + var(--camera-width) * .64); top: calc(var(--camera-y) + var(--camera-width) * .29); width: calc(var(--camera-width) * .33); }
 .stage .captionArea[data-anchor="siren"] { left: calc(var(--camera-x) + var(--camera-width) * .045); top: calc(var(--camera-y) + var(--camera-width) * .255); width: calc(var(--camera-width) * .37); }
 .stage .captionArea[data-anchor="floodlight"] { left: calc(var(--camera-x) + var(--camera-width) * .66); top: calc(var(--camera-y) + var(--camera-width) * .235); width: calc(var(--camera-width) * .30); }
 .parallelArea { position: absolute; z-index: 5; left: calc(var(--camera-x) + var(--camera-width) * .045); top: calc(var(--camera-y) + var(--camera-width) * .265); width: calc(var(--camera-width) * .39); pointer-events: none; }
 .parallelComposition { display: grid; gap: 18px; --shade-core: .62; --shade-mid: .28; }
-.parallelDetection { grid-area: 1 / 1; align-self: center; }
 .parallelIcons { position: relative; isolation: isolate; grid-area: 1 / 1; display: flex; justify-content: space-between; gap: 16px; color: #fff; }
 .parallelIcons::before { content: ""; position: absolute; inset: -12px -14px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse, rgb(0 6 4 / .5) 20%, rgb(0 6 4 / .2) 65%, transparent 100%); filter: blur(6px); }
 .parallelIcons > span { display: grid; justify-items: center; gap: 8px; font-size: .875rem; font-weight: 600; line-height: 1.4; text-shadow: 0 1px 2px #000, 0 2px 8px #000b; }
@@ -88,11 +85,10 @@
 .stage:is([data-layout="portrait"], [data-layout="compact"]) .captionArea { left: 16px; right: 16px; width: auto; top: auto; bottom: 68px; height: 200px; align-items: center; }
 .stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .cameraMeta { inset: 6px 8px auto; gap: 12px; font-size: 10px; }
 .stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .cameraName { display: none; }
-.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .recordingTime { gap: 6px; }
-.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .recordingLabel { font-size: 10px; }
-.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .cameraMeta time { font-size: 12px; }
-.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .recordingClock svg { width: 12px; height: 12px; }
-.stage[data-layout="compact"] .recordingTime { display: grid; justify-items: end; gap: 3px; }
+.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .recordingClock { padding: 3px 5px; }
+.stage:is([data-layout="portrait"], [data-layout="compact"], [data-layout="short"]) .recordingClock svg { width: 3.375rem; height: 1.125rem; }
+.stage[data-layout="short"] .recordingClock { padding: 2px; }
+.stage[data-layout="short"] .recordingClock svg { width: 2.625rem; height: .875rem; }
 .stage:is([data-layout="compact"], [data-layout="short"]) .cameraMeta { inset: 4px 6px auto; }
 .stage:is([data-layout="portrait"], [data-layout="compact"]) .tracking span { font-size: 10px; padding: 0 3px; bottom: calc(100% + 2px); }
 .phonePresentation[data-layout="compact"] .captionArea { height: 112px; }
@@ -162,4 +158,30 @@
   .stage[data-mobile-composition="portrait"] .controls button { width: 44px; height: 44px; grid-row: 2; }
   .stage[data-mobile-composition="portrait"] .progress { grid-area: 1 / 1 / 2 / -1; width: 100%; height: 28px; }
   .stage[data-mobile-composition="portrait"] .elapsed { grid-area: 2 / 2; text-align: center; font-size: 12px; }
+
+  /* Shared elements keep their DOM/media identity. All interpolation follows
+     the narrative clock, so pause, reverse seeking and reduced motion agree. */
+  .stage[data-mobile-composition="portrait"] .phoneFit:not(:fullscreen) {
+    --mobile-live-phone-scale: calc(var(--phone-scale) * (1 - var(--mobile-pair)) + var(--mobile-paired-scale) * var(--mobile-pair));
+    left: calc(var(--phone-x) * (1 - var(--mobile-pair)) + 12px * var(--mobile-pair));
+    top: calc(var(--phone-y) * (1 - var(--mobile-pair)) + var(--mobile-paired-phone-y) * var(--mobile-pair));
+    transform: scale(var(--mobile-live-phone-scale));
+  }
+  .stage[data-mobile-composition="portrait"] .phoneFit:not(:fullscreen) [data-simulated-tap] {
+    --phone-scale: var(--mobile-live-phone-scale);
+  }
+  .stage[data-mobile-composition="portrait"] .physicalScene {
+    left: calc(var(--physical-x) * (1 - var(--mobile-pair)) + 12px * var(--mobile-pair));
+    top: calc(var(--physical-y) * (1 - var(--mobile-pair)) + var(--mobile-paired-media-y) * var(--mobile-pair));
+    width: calc(var(--physical-width) * (1 - var(--mobile-pair)) + var(--mobile-paired-media-width) * var(--mobile-pair));
+  }
+  .stage[data-mobile-composition="portrait"].phonePresentation .captionArea {
+    left: calc(12px * (1 - var(--mobile-pair)) + var(--mobile-paired-copy-x) * var(--mobile-pair));
+    top: calc((100% - 172px) * (1 - var(--mobile-pair)) + var(--mobile-paired-copy-y) * var(--mobile-pair));
+    bottom: auto;
+    height: calc(80px * (1 - var(--mobile-pair)) + var(--mobile-paired-copy-height) * var(--mobile-pair));
+  }
+  .stage[data-mobile-composition="portrait"].phonePresentation .caption {
+    padding-inline: calc(10px * (1 - var(--mobile-pair)));
+  }
 }

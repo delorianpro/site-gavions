@@ -22,17 +22,21 @@
 .tourCopy[data-active="true"] { visibility: visible; animation: screenIn .2s ease; }
 .tourCopy h3 { font-size: clamp(1.4rem, 1.1rem + 1.1vw, 1.9rem); line-height: 1.15; letter-spacing: -.025em; font-weight: 800; }
 .copyBody > p { color: var(--muted); margin: 14px 0 20px; font-size: 1.04rem; }
+.copyAction { color: inherit; font-weight: inherit; }
 .phoneSlot { grid-row: 1; }
 .phoneSlot [data-phone] { --pw: clamp(240px, calc((100svh - 220px) / 2.1), 300px); }
 .screen { position: absolute; inset: 0; }
 .screen:not([hidden]) { animation: screenIn .2s ease; }
 @keyframes screenIn { from { opacity: .5; } to { opacity: 1; } }
 @media (min-width: 700px) {
-  .tourCopy .copyBody > ul { margin-top: 20px; }
-  .tourCopy .copyBody li { font-size: 1.0625rem; }
-  /* Reserve the transformed handset's space from the start. The compact
-     composition stays at its original position; exit never overlaps the next section. */
-  .scrollTour[data-scrollytelling="true"] .stickyStage { min-height: calc(100svh - max(var(--tour-header-height), calc(var(--tour-bottom-space, 24px) + 16px))); }
+  .tourCopy h3 { font-size: clamp(2.5rem, min(3.1vw, calc(6svh + 1px)), 2.75rem); line-height: 1.12; letter-spacing: -.03em; font-weight: 700; }
+  .tourCopy .copyBody > ul { margin-top: 32px; gap: 24px; }
+  .tourCopy .copyBody li { padding-left: 40px; font-size: clamp(1.375rem, min(1.7vw, calc(3svh + .5px)), 1.5rem); line-height: 1.45; font-weight: 400; }
+  .tourCopy .copyBody li::before { width: 24px; height: 24px; top: calc((1lh - 24px) / 2); }
+  .tourCopy .copyAction { color: var(--bright); font-weight: 600; }
+  /* Reserve the largest handset from the start, sharing exit clearance with
+     the section's normal bottom padding. The compact composition never moves. */
+  .scrollTour[data-scrollytelling="true"] .stickyStage { min-height: var(--tour-stage-min-height, 0px); }
   /* Move only the presentation: keep the sticky track and all step boundaries stable. */
   .scrollTour[data-immersive="true"] .stageMotion { transform: translateY(calc(-1 * var(--tour-header-height))); }
   .tour { grid-template-columns: 1fr 1fr; gap: 40px; }
@@ -40,21 +44,30 @@
   .phoneSlot { grid-column: 2; justify-self: start; }
   .phoneSlot { transform-origin: top left; }
 }
+@media (min-width: 700px) and (max-width: 1099px) {
+  .tourCopy h3 { font-size: clamp(2rem, 3.6vw, 2.5rem); }
+  .tourCopy .copyBody > ul { margin-top: 28px; gap: 20px; }
+  .tourCopy .copyBody li { font-size: clamp(1.25rem, 2.05vw, 1.375rem); }
+}
+@media (min-width: 700px) and (max-height: 800px) {
+  .tourCopy .copyBody > ul { margin-top: 28px; gap: 20px; }
+}
 @media (min-width: 900px) { .tour { gap: 64px; } }
 @media (min-width: 700px) and (max-width: 899px) { .phoneSlot [data-phone] { --pw: 260px; } }
 /* Mobile controls are absent from the desktop layout. */
-.mobileSummary, .expandButton, .tourStatus, .cardIcon { display: none; }
+.mobileSummary, .expandButton, .tourStatus, .cardIcon, .guideLabel { display: none; }
 @media (max-width: 699px) {
+  .section[id="app"] { padding-bottom: 24px; }
   .scrollTour {
     --tour-safe-top: env(safe-area-inset-top, 0px);
     --tour-safe-bottom: env(safe-area-inset-bottom, 0px);
     --tour-menu-height: 80px;
     --tour-safe-inline: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-    --tour-phone-width: min(calc(100vw - 2 * max(3vw, var(--tour-safe-inline))), calc((100svh - var(--tour-menu-height) - var(--tour-safe-bottom) - 8px) / 2.1));
+    --tour-phone-width: min(calc(100vw - 2 * max(var(--gutter), var(--tour-safe-inline)) - 16px), calc((100svh - var(--tour-menu-height) - var(--tour-safe-bottom) - 4px) / 2.1));
     --tour-app-nav-height: calc(44px + var(--tour-phone-width) * .115);
     --tour-card-inset: 12px;
     --tour-card-padding: clamp(8px, calc(var(--tour-phone-width) * .04), 14px);
-    --tour-card-max-height: calc(var(--tour-phone-width) * 1.15);
+    --tour-card-max-height: min(calc(var(--tour-phone-width) * 1.5), calc(100svh - var(--tour-menu-height) - var(--tour-safe-bottom) - 24px));
     --tour-card-cta-height: 44px;
     --tour-card-cta-gap: 10px;
     display: flow-root;
@@ -74,7 +87,9 @@
   /* Keep the existing gesture instruction accessible without reserving a row. */
   .tourStatus { display: block; position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .readingViewport { position: relative; min-height: 0; margin-inline: calc(-1 * var(--gutter)); overflow: clip; }
-  .tour { position: relative; display: grid; height: 100%; gap: 0; align-items: center; }
+  /* Width can become the limiting factor on tall screens. Keep the remaining
+     clearance above the handset instead of leaving a gap at the viewport edge. */
+  .tour { position: relative; display: grid; height: 100%; gap: 0; align-items: end; padding-bottom: 2px; }
   .phoneSlot { grid-area: 1 / 1; width: var(--tour-phone-width); max-width: none; }
   .phoneSlot [data-phone] { --pw: var(--tour-phone-width); }
   .screen { display: block; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 320ms ease, visibility 320ms; }
@@ -82,28 +97,28 @@
   .screen[data-screen-active="true"] { opacity: 1; visibility: visible; pointer-events: auto; }
   .copyStack {
     position: absolute; z-index: 6; left: 50%; right: auto; translate: -50% 0;
-    bottom: calc((100% - var(--tour-phone-width) * 2.1) / 2 + var(--tour-card-inset));
-    width: calc(var(--tour-phone-width) - var(--tour-card-inset) * 2); max-width: none;
+    bottom: calc(2px + var(--tour-card-inset));
+    width: calc(100% - 2 * max(var(--gutter), var(--tour-safe-inline))); max-width: none;
     padding: var(--tour-card-padding);
-    border: 1px solid oklch(83% .23 142 / .72);
-    border-radius: 20px;
-    background: linear-gradient(155deg, oklch(34% .1 146 / .98), oklch(23% .055 150 / .99) 50%, oklch(14% .015 150 / .995));
-    backdrop-filter: blur(12px);
-    box-shadow: 0 12px 30px -12px oklch(0% 0 0 / .85), 0 0 18px -8px oklch(78% .22 142 / .3), inset 0 1px 0 oklch(86% .2 142 / .22), inset 0 0 28px oklch(76% .18 145 / .05);
+    border: 1px solid #404642;
+    border-radius: 16px;
+    background: #191d1c;
+    box-shadow: 0 18px 42px -12px #000c, 0 4px 12px #0008;
     pointer-events: auto;
   }
   .tourCopy { position: relative; opacity: 0; pointer-events: none; transition: opacity 300ms ease, visibility 300ms; }
   .tourCopy[data-active="true"] { opacity: 1; pointer-events: auto; animation: none; }
+  .guideLabel { display: block; margin-bottom: 6px; color: var(--bright); font-size: .6875rem; line-height: 1.4; font-weight: 750; letter-spacing: .12em; }
   .mobileSummary { display: block; color: var(--text); font-size: 1rem; line-height: 1.4; font-weight: 650; text-wrap: pretty; max-height: 5.6em; overflow: hidden; transition: max-height 300ms ease, opacity 300ms ease; }
   .detailsReveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 300ms ease, opacity 300ms ease; }
-  .detailsScroll { min-height: 0; max-height: calc(var(--tour-card-max-height) - var(--tour-card-cta-height) - var(--tour-card-cta-gap) - var(--tour-card-padding) * 2 - 2px); overflow: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+  .detailsScroll { min-height: 0; max-height: calc(var(--tour-card-max-height) - var(--tour-card-cta-height) - var(--tour-card-cta-gap) - var(--tour-card-padding) * 2 - 24px); overflow: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
   .detailsReveal[data-expanded="true"] { grid-template-rows: 1fr; opacity: 1; }
   .detailsReveal[data-expanded="true"] .detailsScroll { overflow-y: auto; }
   .scrollTour[data-expanded="true"] .mobileSummary { max-height: 0; opacity: 0; }
   .tourCopy h3 { font-size: 1.25rem; line-height: 1.2; }
   .copyBody > p { font-size: 1rem; line-height: 1.5; margin: 12px 0 16px; }
   .copyBody li { line-height: 1.5; }
-  .expandButton { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: var(--tour-card-cta-height); width: 100%; margin-top: var(--tour-card-cta-gap); padding: 10px 0 0; border: 0; border-top: 1px solid oklch(78% .2 142 / .3); background: transparent; color: #6bff45; font-size: .875rem; font-weight: 750; text-align: left; overflow-wrap: anywhere; cursor: pointer; transition: color 160ms ease, background-color 160ms ease; }
+  .expandButton { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: var(--tour-card-cta-height); width: 100%; margin-top: var(--tour-card-cta-gap); padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: #6bff45; font-size: .875rem; font-weight: 750; text-align: left; overflow-wrap: anywhere; cursor: pointer; transition: color 160ms ease, background-color 160ms ease; }
   .expandButton:is(:hover, :focus-visible) { color: #8dff6b; background-color: oklch(78% .2 142 / .05); }
   .expandButton:is(:active, [data-pressed="true"]) { color: #a0ff86; background-color: oklch(78% .2 142 / .12); }
   .expandButton svg { flex: none; width: 22px; height: 22px; transition: transform 300ms; }
@@ -123,4 +138,3 @@
   .tourCopy, .tabs [data-tour-tab], .activeIndicator, .indicatorInk, .screen, .detailsReveal, .expandButton, .expandButton svg, .mobileSummary { transition: none; }
   .screen:not([hidden]), .tourCopy[data-active="true"] { animation: none; }
 }
-.tourNote { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 28px; opacity: .8; }

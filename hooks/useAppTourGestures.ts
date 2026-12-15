@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import type { DesktopController } from "@/lib/app-tour/desktop-controller";
 
 type TourGeometry = {
   enabled: boolean;
@@ -15,7 +16,7 @@ type Options = {
   active: number;
   count: number;
   navigate: (index: number, focus: boolean) => void;
-  beforeMove?: (direction: number) => boolean;
+  desktop: DesktopController;
 };
 
 // Wheel events have no portable gesture-end signal. A quiet period groups a
@@ -49,17 +50,15 @@ export function useAppTourGestures(options: Options) {
       return enabled && window.scrollY >= start - 1 && window.scrollY <= start + travel + 1;
     }
 
-    function excluded(target: EventTarget | null, keyboard = false, wheel = false) {
+    function excluded(target: EventTarget | null, keyboard = false) {
       if (!(target instanceof Element)) return true;
       if (keyboard && target.matches('[data-tour-tab]')) return false;
       const control = target.closest(interactive);
-      const desktopTab = wheel && !latest.current.geometry.current.mobile && window.innerWidth >= 700
-        && control?.matches('[data-tour-tab]');
-      if ((control && !desktopTab) || (target instanceof HTMLElement && target.isContentEditable)) return true;
+      if (control || (target instanceof HTMLElement && target.isContentEditable)) return true;
       // Nested readers keep their own scroll and keyboard semantics, including
       // at the ends of the text. Do not chain them into a stage transition.
       for (let element = target instanceof HTMLElement ? target : target.parentElement;
-        element && element !== container; element = element.parentElement) {
+        element && element !== container && element !== document.body && element !== document.documentElement; element = element.parentElement) {
         if (element.scrollHeight > element.clientHeight + 1
           && /auto|scroll/.test(getComputedStyle(element).overflowY)) return true;
       }
@@ -67,9 +66,9 @@ export function useAppTourGestures(options: Options) {
     }
 
     function move(direction: number, focus = false) {
+      if (!latest.current.geometry.current.mobile && window.innerWidth >= 700) return latest.current.desktop.move(direction, focus);
       const { active, count, navigate, geometry } = latest.current;
       const next = active + direction;
-      if (latest.current.beforeMove?.(direction)) return true;
       if (next >= 0 && next < count) {
         navigate(next, focus);
         return true;
@@ -82,17 +81,18 @@ export function useAppTourGestures(options: Options) {
     }
 
     function onWheel(event: WheelEvent) {
+      const desktop = !latest.current.geometry.current.mobile && window.innerWidth >= 700;
+      // Desktop events have one owner, including non-cancelable wheel packets.
+      // The existing container-scoped implementation below remains mobile-only.
+      if (desktop) { latest.current.desktop.wheel(event); return; }
+      if (!(event.target instanceof Node) || !container?.contains(event.target)) return;
       if (event.defaultPrevented || !event.cancelable || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
-        || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || excluded(event.target, false, true)) return;
+        || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || excluded(event.target)) return;
       const now = performance.now();
       const fresh = now - wheelTime >= WHEEL_QUIET_MS && now - wheelChanged >= WHEEL_TRANSITION_MS;
-      wheelTime = now;
       const inside = isActive();
-      const desktop = !latest.current.geometry.current.mobile && window.innerWidth >= 700;
-      // A stream may begin outside the pin interval and cross into it without
-      // ever becoming quiet. Claim its first inside event, then consume its
-      // entire tail as usual. Mobile retains its existing gesture ownership.
-      if (fresh || (desktop && inside && !wheelOwned)) {
+      wheelTime = now;
+      if (fresh) {
         wheelOwned = inside;
         wheelConsumed = false;
         wheelDistance = 0;
@@ -114,13 +114,6 @@ export function useAppTourGestures(options: Options) {
           wheelChanged = now;
         } else {
           wheelOwned = false;
-          if (!latest.current.geometry.current.mobile) {
-            // Chromium can discard a wheel's native delta when the same
-            // event rebases the artificial track. Carry that delta across
-            // the desktop boundary; subsequent momentum is native again.
-            event.preventDefault();
-            window.scrollBy({ top: pixels, behavior: "instant" });
-          }
         }
         return;
       }
@@ -132,23 +125,28 @@ export function useAppTourGestures(options: Options) {
     }
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || (event.key !== "ArrowDown" && event.key !== "ArrowUp")
-        || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || excluded(event.target, true)) return;
+      if (!latest.current.geometry.current.mobile && window.innerWidth >= 700) { latest.current.desktop.keyDown(event); return; }
+      const arrow = event.key === "ArrowDown" || event.key === "ArrowUp";
+      const direction = event.key === "ArrowDown" || event.key === "PageDown" || event.key === " " ? 1
+        : event.key === "ArrowUp" || event.key === "PageUp" ? -1 : 0;
+      if (event.defaultPrevented || !direction || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (excluded(event.target, true)) return;
       const target = event.target;
+      if (event.key === " " && target instanceof Element && target.closest(interactive)) return;
       if (target !== document.body && target !== document.documentElement
         && (!(target instanceof Node) || !container?.contains(target))) return;
       if (heldKeys.has(event.key)) {
         event.preventDefault();
         return;
       }
-      if (event.repeat || !isActive()) return;
-      if (move(event.key === "ArrowDown" ? 1 : -1, target instanceof HTMLElement && target.matches('[data-tour-tab]'))) {
+      if (!arrow || event.repeat || !isActive()) return;
+      if (move(direction, target instanceof HTMLElement && target.matches('[data-tour-tab]'))) {
         event.preventDefault();
         heldKeys.add(event.key);
       }
     }
 
-    function onKeyUp(event: KeyboardEvent) { heldKeys.delete(event.key); }
+    function onKeyUp(event: KeyboardEvent) { if (!latest.current.geometry.current.mobile && window.innerWidth >= 700) latest.current.desktop?.keyUp(event); heldKeys.delete(event.key); }
 
     function onTouchStart(event: TouchEvent) {
       touch = null;
@@ -219,36 +217,30 @@ export function useAppTourGestures(options: Options) {
       }
       if (!event.touches.length) touch = null;
     }
-    function releaseDesktopWheel() {
-      // All exits count, including native scroll over a control or a key press.
-      // Keep the timing history; only a real reentry may bypass the quiet gate.
-      if (!latest.current.geometry.current.mobile && window.innerWidth >= 700 && !isActive()) {
-        wheelOwned = false;
-        wheelConsumed = false;
-        wheelDistance = 0;
-      }
-    }
-    function reset() { heldKeys.clear(); touch = null; menuTouch = null; wheelTime = wheelChanged = -Infinity; wheelOwned = false; }
+    function reset() { latest.current.desktop?.resetInput(); heldKeys.clear(); touch = null; menuTouch = null; wheelTime = wheelChanged = -Infinity; wheelOwned = false; }
 
-    container.addEventListener("wheel", onWheel, { passive: false });
+    // One wheel controller for desktop entry/navigation, independent of cursor
+    // position. The handler keeps the original container-only scope on mobile.
+    window.addEventListener("wheel", onWheel, { passive: false });
     container.addEventListener("touchstart", onTouchStart, { passive: true });
     container.addEventListener("touchmove", onTouchMove, { passive: false });
     container.addEventListener("touchend", onTouchEnd, { passive: false });
     container.addEventListener("touchcancel", reset, { passive: true });
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("scroll", releaseDesktopWheel, { passive: true });
+    const scrollEnd = () => { if (!latest.current.geometry.current.mobile && window.innerWidth >= 700) latest.current.desktop?.scrollEnd(); };
+    window.addEventListener("scrollend", scrollEnd);
     window.addEventListener("blur", reset);
     window.addEventListener("resize", reset);
     return () => {
-      container.removeEventListener("wheel", onWheel);
+      window.removeEventListener("wheel", onWheel);
       container.removeEventListener("touchstart", onTouchStart);
       container.removeEventListener("touchmove", onTouchMove);
       container.removeEventListener("touchend", onTouchEnd);
       container.removeEventListener("touchcancel", reset);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("scroll", releaseDesktopWheel);
+      window.removeEventListener("scrollend", scrollEnd);
       window.removeEventListener("blur", reset);
       window.removeEventListener("resize", reset);
     };

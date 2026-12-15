@@ -51,6 +51,9 @@ try {
         check(`last alert opens player / ${width}`, await h.evaluate(sid,"document.querySelector('[data-event-player]').dataset.visible==='true'&&Math.abs(document.querySelector('[data-event-player] video').currentTime-4.25)<.001"));
         check(`required player controls / ${width}`, await h.evaluate(sid, `(()=>{const p=document.querySelector('[data-event-player]');return ['Pessoa detectada','Entrada principal','02:14','Ver ao vivo','Baixar','Alerta','Movimento'].every(t=>p.textContent.includes(t))&&p.querySelectorAll('button').length===7&&!!p.querySelector('input[type=range]')})()`));
         check(`player fits / ${width}`, (await h.evaluate(sid,layoutCode)).playerFits);
+        const alertTimeline=await h.evaluate(sid,`(()=>{const svg=document.querySelector('[data-timeline-needle]').ownerSVGElement,n=svg.querySelector('[data-timeline-needle]'),line=n.querySelector('path'),alert=svg.querySelector('[data-timeline-alerts] rect'),tick=svg.querySelector('[data-timeline-tick="02:14"] path');return {y:line.getPointAtLength(0).y+n.transform.baseVal.consolidate().matrix.f,center:alert.y.baseVal.value+alert.height.baseVal.value/2,tick:tick.getPointAtLength(0).y,text:n.querySelector('text').textContent}})()`);
+        check(`needle, scale and first alert agree at 02:14 / ${width}`,Math.abs(alertTimeline.y-alertTimeline.center)<.01&&Math.abs(alertTimeline.y-alertTimeline.tick)<.01&&alertTimeline.text==='02:14:00',alertTimeline);
+
         await h.screenshot(sid,`${width}-player.png`);
         await h.evaluate(sid,"document.querySelector('[data-event-player] a[download]').click();document.querySelector('[aria-label=\"Capturar imagem da ocorrência\"]').click()");
         check(`local MP4 and PNG capture / ${width}`, await h.evaluate(sid, `window.__downloads.length===2&&window.__downloads[0].href.endsWith('${media.export}')&&window.__downloads[1].href.startsWith('data:image/png')`));
@@ -112,6 +115,9 @@ try {
     await h.evaluate(sid,"document.querySelector('[aria-label=\"Pausar vídeo da ocorrência\"]').click()");
     const frozen=await h.evaluate(sid,"+document.querySelector('[data-narrative]').dataset.time");await sleep(300);
     check("inner pause stops the whole narrative",await h.evaluate(sid,`document.querySelector('[data-narrative]').dataset.playing==='false'&&+document.querySelector('[data-narrative]').dataset.time===${frozen}&&[...document.querySelectorAll('#simulacao video')].every(v=>v.paused)`));
+    await h.evaluate(sid,"(()=>{const e=document.querySelector('[data-event-player] input[type=range]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,2.5);e.dispatchEvent(new Event('input',{bubbles:true}))})()");
+    await wait(sid,"document.querySelector('[data-narrative]').dataset.loading==='false'");
+    check("needle advances by seconds on the minute scale",await h.evaluate(sid,"(()=>{const s=document.querySelector('[data-narrative]'),n=s.querySelector('[data-timeline-needle]'),elapsed=+s.dataset.mediaTime,y=n.querySelector('path').getPointAtLength(0).y+n.transform.baseVal.consolidate().matrix.f;return Math.abs(elapsed-2.5)<.05&&Math.abs(y-(132.5-elapsed*43/120))<.01&&n.querySelector('text').textContent==='02:14:02'&&y>121&&y<144})()"));
     await h.evaluate(sid,"document.querySelector('[aria-label^=\"Velocidade do vídeo\"]').click()");
     check("speed belongs to the controller",await h.evaluate(sid,"document.querySelector('[data-event-player] video').playbackRate===1.5"));
     await h.evaluate(sid,"document.querySelector('[aria-label=\"Ativar áudio do vídeo demonstrativo\"]').click()");

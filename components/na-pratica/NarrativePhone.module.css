@@ -55,7 +55,8 @@
 .playerHeader p > button { display: inline-flex; align-items: center; gap: 3px; border: 0; padding: 0; background: transparent; font-size: max(11px, 3.5cqw); font-weight: 700; color: #eef2fa; cursor: pointer; }
 .playerHeader p > button [data-icon] { width: 13px; height: 13px; }
 .playerViewport { position: relative; width: 100%; aspect-ratio: 16 / 9; flex: none; background: #05090b; }
-.playerViewport video, .playerViewport > img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.playerViewport video, .playerViewport > img, .playerViewport > canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.freezeFrame { visibility: hidden; pointer-events: none; }
 .videoStamp { position: absolute; left: 6px; top: 5px; padding: 2px 4px; font-size: 10px; background: #0009; color: #fff; }
 .playerTools { display: grid; grid-template-columns: 36px 38px minmax(50px, 1fr) 28px 28px 28px; align-items: center; gap: 3px; padding: 12px 6px; flex: none; }
 .playerTools > :is(button,a) { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; padding: 4px 3px; border: 1px solid #303644; border-radius: 20px; background: transparent; color: #eef2fa; font-size: max(11px, 3.65cqw); font-weight: 600; text-decoration: none; cursor: pointer; }

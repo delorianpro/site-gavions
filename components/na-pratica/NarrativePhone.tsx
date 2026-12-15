@@ -6,7 +6,7 @@ import { PhoneFrame } from "@/components/app-preview/PhoneFrame";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { BrandImage } from "@/components/ui/BrandImage";
 import type { NarrativeSnapshot } from "@/lib/na-pratica/controller";
-import { endingStart, flowEvidence, media, phoneScene } from "@/lib/na-pratica/timeline";
+import { endingStart, flowEvidence, media, phoneEntryTiming, phoneScene } from "@/lib/na-pratica/timeline";
 import { gestureAt, type GestureScene } from "@/lib/na-pratica/gestures";
 import { NativeNotification } from "./NativeNotification";
 import { WhatsAppMessage } from "./WhatsAppMessage";
@@ -15,6 +15,9 @@ import styles from "./NarrativePhone.module.css";
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const smooth = (value: number) => { const t = clamp(value); return t * t * (3 - 2 * t); };
+// The first alert's center is 02:14:00; 43 SVG units represent two minutes.
+const occurrenceTimelineY = 132.5;
+const timelineUnitsPerSecond = 43 / 120;
 const nav: { label: string; icon: IconName }[] = [
   { label: "Início", icon: "home" }, { label: "Câmeras", icon: "video" },
   { label: "Proteção", icon: "shield" }, { label: "Alertas", icon: "bell" },
@@ -23,6 +26,7 @@ const nav: { label: string; icon: IconName }[] = [
 type Props = {
   state: NarrativeSnapshot;
   videoRef: RefObject<HTMLVideoElement | null>;
+  freezeRef: RefObject<HTMLCanvasElement | null>;
   onToggle: () => void;
   onSeek: (time: number) => void;
   onSpeed: (speed: number) => void;
@@ -31,7 +35,7 @@ type Props = {
   focus?: {kind: "notification" | "whatsapp"; source: number} | null;
 };
 
-export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, onToggle, onSeek, onSpeed, onMute, onLightsChange, focus }: Props) {
+export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, freezeRef, onToggle, onSeek, onSpeed, onMute, onLightsChange, focus }: Props) {
   const screen = useRef<HTMLDivElement>(null);
   const homePhoto = useRef<HTMLImageElement>(null);
   const [photoOrigin, setPhotoOrigin] = useState({ left: 9, top: 135, width: 24 });
@@ -66,7 +70,7 @@ export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, on
     const target = requested === "player" ? playControl.current : requested === "lights" ? lightsControl.current : requested === "occurrence" ? occurrenceControl.current : silenceControl.current;
     if (target) { target.focus({ preventScroll: true }); pendingFocus.current = null; }
   }, [state.sceneVersion, mode]);
-  const entering = smooth((state.time - phoneScene("phone-enter").start) / .85);
+  const entering = smooth((state.time - phoneScene("phone-enter").start) / phoneEntryTiming.fade);
   const notificationAge = state.time - phoneScene("notification").start;
   const banner = state.reduced ? 1 : smooth(notificationAge / .65);
   const opening = state.reduced ? 1 : smooth(elapsed / Math.max(.1,state.scene.end-state.scene.start));
@@ -75,7 +79,9 @@ export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, on
   const sirenActive = state.scene.equipment === "active";
   const lightsOn = state.lightsOverride?.on ?? state.scene.equipment !== "protected";
   const escape = phoneScene("escape");
+  const pendingEscapeTime = state.pendingTime !== null && state.pendingTime >= escape.start && state.pendingTime < escape.end ? state.pendingTime-escape.start : null;
   const escapeProgress = state.scene.id === "escape" ? clamp(state.mediaTime / (83 / 24)) : state.scene.id === "escape-clear" ? 1 : 0;
+  const occurrenceElapsed = escapeProgress * (83 / 24);
   const tell = (text: string) => setFeedback({ scene: state.scene.id, version: state.sceneVersion, text });
   const openDemo = () => { pendingFocus.current = "occurrence"; onSeek(phoneScene(state.reduced || !state.playing ? "home-entry" : "open-home").start); };
   const openOccurrence = () => { pendingFocus.current = "player"; onSeek(phoneScene(state.reduced || !state.playing ? "playback" : "open-event").start); };
@@ -85,7 +91,7 @@ export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, on
   };
   const mediaPlaying = state.playing && state.scene.kind === "video";
   const capture = () => {
-    const source = state.scene.kind === "image" ? viewport.current?.querySelector("img") : videoRef.current;
+    const source = state.scene.kind === "image" ? viewport.current?.querySelector("img") : freezeRef.current?.style.visibility === "visible" ? freezeRef.current : videoRef.current;
     if (!source) return;
     const canvas = document.createElement("canvas");
     canvas.width = 1280; canvas.height = 720;
@@ -99,7 +105,7 @@ export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, on
     if (player.current?.requestFullscreen) void player.current.requestFullscreen().catch(() => tell("Tela cheia indisponível neste navegador."));
     else tell("Tela cheia indisponível neste navegador.");
   };
-  const gesture = state.loading ? null : gestureAt(state.time,state.reduced,state.scene);
+  const gesture = gestureAt(state.time,state.reduced,state.scene);
   const targetAt = (id: GestureScene) => state.scene.id===id && !!gesture || undefined;
   const targetStyle = (id: GestureScene) => state.scene.id===id && gesture ? { "--target-highlight": gesture.highlight } as CSSProperties : undefined;
   const pressedAt = (id: GestureScene) => state.scene.id===id && gesture?.pressed || undefined;
@@ -139,6 +145,7 @@ export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, on
             </header>
             <div className={styles.playerViewport} ref={viewport}>
               <video ref={videoRef} muted playsInline preload="none" width="1280" height="720" poster={active ? media.photo : undefined} aria-label="Vídeo demonstrativo da ocorrência na Entrada principal" />
+              <canvas ref={freezeRef} className={styles.freezeFrame} width="1280" height="720" data-video-freeze="phone" aria-hidden="true" />
               {state.scene.kind === "image" && state.scene.presentation === "phone" && <Image src={state.scene.src} width={1280} height={720} unoptimized loading="eager" alt={state.scene.alt} data-player-image="" />}
               <span className={styles.videoStamp} aria-hidden="true">Galpão Central · 02:14</span>
             </div>
@@ -153,13 +160,13 @@ export const NarrativePhone = memo(function NarrativePhone({ state, videoRef, on
             <div className={styles.eventTimeline}>
               <svg viewBox="0 0 300 270" aria-hidden="true">
                 <defs><linearGradient id="narrative-alert" x2="0" y2="1"><stop stopColor="#a52c3b" /><stop offset="1" stopColor="#72202d" /></linearGradient></defs>
-                {["02:20", "02:18", "02:16", "02:14", "02:12", "02:10"].map((t,i) => <g key={t}><path d={`M0 ${25 + i*43}h5`} stroke="#77808d" /><text x="11" y={30+i*43}>{t}</text></g>)}
+                {["02:20", "02:18", "02:16", "02:14", "02:12", "02:10"].map((t,i) => <g key={t} data-timeline-tick={t}><path d={`M0 ${occurrenceTimelineY+(i-3)*43}h5`} stroke="#77808d" /><text x="11" y={occurrenceTimelineY+5+(i-3)*43}>{t}</text></g>)}
                 <path d="M154 8v252" stroke="#b49326" strokeDasharray="1 3" />
-                <g fill="url(#narrative-alert)"><rect x="62" y="121" width="217" height="23" rx="7" /><rect x="62" y="177" width="217" height="25" rx="7" /><rect x="62" y="225" width="217" height="17" rx="5" /></g>
+                <g fill="url(#narrative-alert)" data-timeline-alerts=""><rect x="62" y="121" width="217" height="23" rx="7" /><rect x="62" y="177" width="217" height="25" rx="7" /><rect x="62" y="225" width="217" height="17" rx="5" /></g>
                 <g stroke="#e1b724" strokeWidth="2">{[0,1,2,3,4,5].map(i => <path key={i} d={`M${154-i*2.5} ${156+i*3}h${i*5+1}`} />)}</g>
-                <g transform={`translate(0 ${-escapeProgress*18})`}><path d="M0 98h300" stroke="#55a1f5" strokeWidth="2" /><rect x="116" y="87" width="77" height="22" rx="11" fill="#55a1f5" /><text x="154" y="102" textAnchor="middle" className={styles.timelineTime}>02:14:0{Math.floor(escapeProgress*3)}</text></g>
+                <g data-timeline-needle="" transform={`translate(0 ${-occurrenceElapsed*timelineUnitsPerSecond})`}><path d={`M0 ${occurrenceTimelineY}h300`} stroke="#55a1f5" strokeWidth="2" /><rect x="116" y={occurrenceTimelineY-11} width="77" height="22" rx="11" fill="#55a1f5" /><text x="154" y={occurrenceTimelineY+4} textAnchor="middle" className={styles.timelineTime}>02:14:0{Math.floor(occurrenceElapsed)}</text></g>
               </svg>
-              <input type="range" min="0" max="3.458333" step=".05" value={state.scene.id === "escape" ? state.mediaTime : 0} aria-label="Buscar no vídeo demonstrativo da ocorrência" onChange={e => onSeek(escape.start + Number(e.target.value))} />
+              <input type="range" min="0" max="3.458333" step=".05" value={pendingEscapeTime ?? (state.scene.id === "escape" ? state.mediaTime : 0)} aria-label="Buscar no vídeo demonstrativo da ocorrência" onChange={e => onSeek(escape.start + Number(e.target.value))} />
               <div className={styles.timelineLegend}><span><i />Alerta</span><span><i />Movimento</span></div>
             </div>
           </div>
@@ -192,7 +199,7 @@ function hasPhoneAnimation(state: NarrativeSnapshot) {
   const elapsed = state.time - state.scene.start;
   if (state.reduced) return false;
   if (state.scene.presentation === "ending") return state.time-endingStart<.7;
-  if (state.scene.id === "phone-enter" && elapsed < 1.05) return true;
+  if (state.scene.id === "phone-enter" && elapsed < phoneEntryTiming.duration) return true;
   if (state.scene.id === "notification" && elapsed < .7) return true;
   if (state.scene.screen === "whatsapp" && elapsed < .7) return true;
   if (["opening", "opening-home", "returning-home"].includes(state.scene.screen ?? "")) return true;
@@ -202,7 +209,7 @@ function samePhoneFrame(previous: Props, next: Props) {
   const a = previous.state, b = next.state;
   if(previous.focus?.kind!==next.focus?.kind || previous.focus?.source!==next.focus?.source)return false;
   if (!a.scene.presentation && !b.scene.presentation) return true;
-  if (a.sceneVersion !== b.sceneVersion || a.loading !== b.loading || a.playing !== b.playing
+  if (a.sceneVersion !== b.sceneVersion || a.loading !== b.loading || a.playing !== b.playing || a.pendingTime !== b.pendingTime
     || a.reduced !== b.reduced || a.speed !== b.speed || a.muted !== b.muted || a.mediaTime !== b.mediaTime || a.lightsOverride !== b.lightsOverride) return false;
   return !hasPhoneAnimation(a) && !hasPhoneAnimation(b);
 }

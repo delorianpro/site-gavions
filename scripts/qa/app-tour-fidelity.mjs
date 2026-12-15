@@ -6,6 +6,7 @@ import { outputDir } from './config.mjs';
 
 const h=await openHarness(outputDir('app-tour-fidelity'));
 const ids=['inicio','cameras','alertas','protecao','imoveis'];
+const bulletCounts={inicio:3,cameras:3,alertas:4,protecao:4,imoveis:3};
 const baseline=process.env.QA_FIDELITY_BASELINE_DIR?JSON.parse(await readFile(process.env.QA_FIDELITY_BASELINE_DIR+'/report.json','utf8')):null;
 const results=[],states=[];
 const axe=await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8');
@@ -27,13 +28,15 @@ try{
    await h.evaluate(sid,`document.getElementById('t-${id}').click();document.activeElement.blur()`);await sleep(950);
    await waitUntil(()=>h.evaluate(sid,`document.querySelector('[data-app-tour]').getAnimations({subtree:true}).every(a=>a.playState!=='running')&&[...document.querySelector('[data-tour-screen]:not([hidden])').querySelectorAll('img')].every(i=>i.complete&&i.naturalWidth>0)`),'settled UI and local media');
    const s=await state(sid);states.push({name:name+'-'+id,...s});
-   check(name+' '+id+' same tour content, navigation and single phone',s.active===id&&s.screen===id&&s.tab==='t-'+id&&s.phoneCount===1&&s.bullets.length===4&&!s.pageOverflow,s);
+   check(name+' '+id+' same tour content, navigation and single phone',s.active===id&&s.screen===id&&s.tab==='t-'+id&&s.phoneCount===1&&s.bullets.length===bulletCounts[id]&&!s.pageOverflow,s);
    check(name+' '+id+' no internal clipping',s.overflows.length===0,s.overflows);
    check(name+' '+id+' isolated app palette and fictional data',s.colors.bg==='rgb(4, 9, 21)'&&s.colors.blue!==s.colors.green&&!/Delorian|V-Falatian|Obra Jardim Europa/.test(s.text),s.colors);
    if(width===1440){const violations=await h.evaluate(sid,`axe.run(document.querySelector('#app'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa','best-practice']}}).then(r=>r.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})))`);check(id+' app accessibility',violations.length===0,violations);}
    if(id==='cameras'||id==='alertas')check(name+' '+id+' local camera media instead of illustrations',s.illustrations===0&&s.images.every(i=>i.loaded)&&s.images.filter(i=>i.src.includes('/na-pratica/derived/')).length===(id==='cameras'?6:3),s.images);
    const old=baseline?.states.find(x=>x.name===name+'-'+id);
-   if(old)check(name+' '+id+' original outside geometry and approved copy',s.phone.left===old.phone.left&&s.phone.width===old.phone.width&&s.phone.height===old.phone.height&&s.menu.left===old.menu.left&&s.menu.width===old.menu.width&&s.menu.height===old.menu.height&&s.phone.top-s.menu.top===old.phone.top-old.menu.top&&s.rootHeight===old.rootHeight&&s.stageHeight===old.stageHeight&&s.mode===old.mode&&s.heading===old.heading&&JSON.stringify(s.bullets)===JSON.stringify(old.bullets)&&s.font===old.font,{current:s,prior:old});
+   // Native scroll rounding can shift a natural-flow sticky position by a
+   // fraction of a pixel when the preceding Hero changes height.
+   if(old)check(name+' '+id+' original outside geometry and approved copy',s.phone.left===old.phone.left&&s.phone.width===old.phone.width&&s.phone.height===old.phone.height&&s.menu.left===old.menu.left&&s.menu.width===old.menu.width&&s.menu.height===old.menu.height&&Math.abs((s.phone.top-s.menu.top)-(old.phone.top-old.menu.top))<1&&s.rootHeight===old.rootHeight&&s.stageHeight===old.stageHeight&&s.mode===old.mode&&s.heading===old.heading&&JSON.stringify(s.bullets)===JSON.stringify(old.bullets)&&s.font===old.font,{current:s,prior:old});
    // Crop the captured viewport in canvas. CDP document-coordinate clipping
    // can return blank pixels while the handset is in its sticky scene.
    const shot=await h.send('Page.captureScreenshot',{format:'png'},sid);

@@ -1,12 +1,12 @@
-import { captionEventDelay, duration, equipmentImages, media, mediaTimeAt, sceneAt, timeline, type TimedScene } from "./timeline";
+import { duration, equipmentImages, media, mediaTimeAt, sceneAt, timeline, type TimedScene } from "./timeline";
 
 export type NarrativeSnapshot = {
-  time: number; mediaTime: number; scene: TimedScene; playing: boolean;
+  time: number; mediaTime: number; pendingTime: number | null; scene: TimedScene; playing: boolean;
   lightsOverride: { on: boolean; time: number; instant: boolean } | null;
   loading: boolean; ended: boolean; reduced: boolean; error: string | null; speed: number; muted: boolean; sceneVersion: number;
 };
 export const initialSnapshot: NarrativeSnapshot = {
-  time: 0, mediaTime: 0, scene: timeline[0], playing: false, lightsOverride: null, loading: false, ended: false, reduced: false, error: null, speed: 1, muted: true, sceneVersion: 0,
+  time: 0, mediaTime: 0, pendingTime: null, scene: timeline[0], playing: false, lightsOverride: null, loading: false, ended: false, reduced: false, error: null, speed: 1, muted: true, sceneVersion: 0,
 };
 
 /** One media clock. RAF paints smooth typography from video.currentTime;
@@ -39,8 +39,9 @@ export class NarrativeController {
   private sceneVersion = 0;
   private readonly imageLoads = new Map<string, Promise<void>>();
   private readonly presentedFrames = new WeakMap<HTMLVideoElement, { src: string; time: number }>();
+  private presentation: Pick<NarrativeSnapshot, "time" | "mediaTime" | "scene" | "sceneVersion" | "lightsOverride"> | null = null;
 
-  constructor(private video: HTMLVideoElement, private scenes: TimedScene[], private notify: (snapshot: NarrativeSnapshot) => void, private resolveVideo?: (scene: TimedScene) => HTMLVideoElement, private onFrame?: (surface: HTMLVideoElement) => void) {
+  constructor(private video: HTMLVideoElement, private scenes: TimedScene[], private notify: (snapshot: NarrativeSnapshot) => void, private resolveVideo?: (scene: TimedScene) => HTMLVideoElement, private onFrame?: (surface: HTMLVideoElement) => void, private onPrepare?: (surface: HTMLVideoElement) => void) {
     if (!scenes.length) throw new Error("The narrative needs a scene.");
     this.scene = scenes[0];
     this.end = scenes.at(-1)!.end;
@@ -52,7 +53,7 @@ export class NarrativeController {
     // A pause can submit one final decoded frame after the last frame callback.
     // Mirror that settled frame too, without introducing another animation clock.
     const surface = this.video;
-    surface.addEventListener("pause", () => this.onFrame?.(surface), { signal: this.events.signal });
+    surface.addEventListener("pause", () => { if (!this.preparing) this.onFrame?.(surface); }, { signal: this.events.signal });
   }
   setSpeed(speed: number) {
     if (![.5, 1, 1.5, 2].includes(speed)) return;
@@ -80,8 +81,12 @@ export class NarrativeController {
     return this.imageLoads.get(src)!;
   }
   private emit() {
-    if (!this.disposed) this.notify({ time: this.time, mediaTime: this.shownTime, scene: this.scene, playing: this.running, lightsOverride: this.lightsOverride,
-      loading: this.preparing, ended: this.time >= this.end, reduced: this.reduced, error: this.error, speed: this.speed, muted: this.muted, sceneVersion: this.sceneVersion });
+    if (this.disposed) return;
+    // Publish a scene only after its assets and requested frame are ready. During
+    // preparation the previous presentation remains a coherent, frozen pose.
+    if (!this.preparing || !this.presentation) this.presentation = { time: this.time, mediaTime: this.shownTime, scene: this.scene, sceneVersion: this.sceneVersion, lightsOverride: this.lightsOverride };
+    this.notify({ ...this.presentation, pendingTime: this.preparing ? this.time : null, playing: this.running || this.preparing && this.wantsPlayback(),
+      loading: this.preparing, ended: this.presentation.time >= this.end, reduced: this.reduced, error: this.error, speed: this.speed, muted: this.muted });
   }
   private wantsPlayback() {
     return this.visible && this.documentVisible && this.intent !== "pause" && (!this.reduced || this.intent === "play") && this.time < this.end && !this.error;
@@ -95,7 +100,7 @@ export class NarrativeController {
   private stop() {
     this.unschedule();
     this.video.pause();
-    this.onFrame?.(this.video);
+    if (!this.preparing) this.onFrame?.(this.video);
     this.running = false;
   }
   private fail(message: string) {
@@ -114,7 +119,7 @@ export class NarrativeController {
         this.intent = "auto";
         // A readable still on first entry, with manual playback available.
         if (!this.prepared && this.time === 0) {
-          this.time = (this.scenes.find(s => s.id === "detection")?.start ?? 0)+captionEventDelay;
+          this.time = this.scenes.find(s => s.id === "detection")?.start ?? 0;
           this.scene = sceneAt(this.time, this.scenes);
         }
       }
@@ -122,7 +127,7 @@ export class NarrativeController {
     this.reconcile();
   }
   toggle() {
-    if (this.running || (this.preparing && this.intent === "play")) this.intent = "pause";
+    if (this.running || (this.preparing && this.wantsPlayback())) this.intent = "pause";
     else {
       this.intent = "play";
       if (this.time >= this.end) { this.seek(0); return; }
@@ -156,10 +161,11 @@ export class NarrativeController {
 
   private async waitFor(event: string, signal: AbortSignal) {
     if (signal.aborted) return;
+    const surface = this.video;
     await new Promise<void>(resolve => {
-      const done = () => { this.video.removeEventListener(event, done); this.video.removeEventListener("error", done); signal.removeEventListener("abort", done); resolve(); };
-      this.video.addEventListener(event, done, { once: true });
-      this.video.addEventListener("error", done, { once: true });
+      const done = () => { surface.removeEventListener(event, done); surface.removeEventListener("error", done); signal.removeEventListener("abort", done); resolve(); };
+      surface.addEventListener(event, done, { once: true });
+      surface.addEventListener("error", done, { once: true });
       signal.addEventListener("abort", done, { once: true });
     });
   }
@@ -193,11 +199,13 @@ export class NarrativeController {
     this.preparation?.abort();
     const job = new AbortController();
     this.preparation = job;
+    const scene = this.scene;
+    const surface = this.resolveVideo?.(scene) ?? this.video;
+    this.onPrepare?.(this.video);
+    if (surface !== this.video) this.onPrepare?.(surface);
     this.stop();
     this.preparing = true;
     this.emit();
-    const scene = this.scene;
-    const surface = this.resolveVideo?.(scene) ?? this.video;
     if (surface !== this.video) {
       this.events.abort();
       this.events = new AbortController();
@@ -252,7 +260,7 @@ export class NarrativeController {
       if (frame === null || job.signal.aborted || this.disposed || this.error) return;
       this.shownTime = frame;
       this.presentedFrames.set(surface,{ src: scene.src, time: frame });
-      this.onFrame?.(surface);
+      // React's layout commit paints the new frame before exposing this scene.
     } else this.shownTime = 0;
     this.preparing = false;
     this.prepared = true;
@@ -285,10 +293,11 @@ export class NarrativeController {
       if (!this.running || scene !== this.scene || surface !== this.video || version !== this.sceneVersion) return;
       this.videoFrame = null;
       if (metadata.mediaTime < scene.in-.0001) { this.observeVideoFrame(); return; }
-      this.shownTime = Math.min(scene.out - 1 / 24, metadata.mediaTime);
+      const continuous = this.canContinueInto(sceneAt(scene.end, this.scenes));
+      this.shownTime = Math.min(continuous ? scene.out : scene.out - 1 / 24, metadata.mediaTime);
       this.presentedFrames.set(surface,{ src: scene.src, time: this.shownTime });
       this.onFrame?.(surface);
-      if (metadata.mediaTime >= scene.out - 1 / 24 - .0001) { this.advance(); return; }
+      if (metadata.mediaTime >= scene.out - (continuous ? 0 : 1 / 24) - .0001) { this.advance(); return; }
       this.observeVideoFrame();
     });
   }
@@ -311,7 +320,8 @@ export class NarrativeController {
         this.onFrame?.(this.video);
       }
       this.time = this.scene.start + Math.max(0, Math.min(this.scene.out, mediaTime) - this.scene.in) / this.scene.rate;
-      if (fallback && !this.video.seeking && mediaTime >= this.scene.out - 1 / 24 - .0001) { this.advance(); return; }
+      const continuous = this.canContinueInto(sceneAt(this.scene.end, this.scenes));
+      if (!this.video.seeking && mediaTime >= this.scene.out - (continuous ? 0 : 1 / 24) - .0001 && (fallback || continuous)) { this.advance(); return; }
     } else {
       if (this.previousTick !== null) this.time = Math.min(this.scene.end, this.time + (now - this.previousTick) / 1000);
       this.previousTick = now;
@@ -320,13 +330,34 @@ export class NarrativeController {
     this.emit();
     this.schedule();
   }
+  private canContinueInto(next: TimedScene) {
+    return this.scene.kind === "video" && next.kind === "video" && this.scene.src === next.src && Math.abs(this.scene.out-next.in)<1e-6 && (this.resolveVideo?.(next) ?? this.video) === this.video;
+  }
   private advance() {
     const end = this.scene.end;
     if (end >= this.end) {
       this.stop();
       this.time = this.end;
       this.emit();
-    } else this.seek(end, true);
+    } else {
+      const next = sceneAt(end, this.scenes);
+      const continuous = this.canContinueInto(next);
+      const heldFrame = next.kind === "hold" && this.video.getAttribute("src") === next.src && (this.resolveVideo?.(next) ?? this.video) === this.video && this.video.readyState >= 2 && !this.video.seeking && Math.abs(this.shownTime-next.frame)<1/48;
+      if (continuous || heldFrame) {
+        // Contiguous excerpts keep the decoder running. An already presented
+        // hold frame needs neither a seek nor a loading/remount cycle.
+        if (continuous) this.unschedule(); else this.stop();
+        this.scene = next;
+        this.sceneVersion++;
+        this.time = end;
+        if (next.kind === "video") this.video.playbackRate = next.rate*this.speed;
+        else if (next.kind === "hold") this.shownTime = next.frame;
+        this.previousTick = null;
+        if (continuous) { this.observeVideoFrame(); this.schedule(); }
+        else this.reconcile();
+        this.emit();
+      } else this.seek(end, true);
+    }
   }
   destroy() {
     this.disposed = true;

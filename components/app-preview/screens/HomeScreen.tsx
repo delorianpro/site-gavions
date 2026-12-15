@@ -25,7 +25,7 @@ export function HomeScreen() {
         </div>
       </div>
       <div className={styles.shortcuts}>
-        <span><Icon name="bulb" />Refletores<br />ligados</span>
+        <span><Icon name="bulb" />Refletores<br />desligados</span>
         <span><Icon name="video" />Câmeras</span>
         <span><Icon name="bell" />Alertas</span>
       </div>

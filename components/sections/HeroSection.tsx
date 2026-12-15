@@ -15,7 +15,7 @@ export function HeroSection() {
       <CtaTarget target="hero" className={`${shared.wrap} ${styles.heroIn}`}>
         <div className={styles.heroCopy}>
           <p className={shared.eyebrow}><span className={shared.dot}></span>Vigilância inteligente para empresas</p>
-          <h1>{"Invasão detectada, refletores acesos, sirene tocando e você avisado. "}<span className={shared.hl}>Em segundos.</span></h1>
+          <h1>Sua empresa merece<br />uma segurança que<br /><span className={styles.heroAccent}>REAGE!</span></h1>
           {/* <p className={shared.lead}>{"A Gavions transforma as câmeras da sua empresa em vigilância ativa. A inteligência artificial reconhece pessoas e veículos 24 horas por dia e, no horário protegido, dispara sirene e refletores e chama você no celular, "}<strong>mesmo no modo silencioso</strong>.</p> */}
           <div className={styles.ctaRow}>
             <Button as="a" variant="primary" size="large" href="#demonstracao" data-track="cta_hero">{"Agendar demonstração "}<Icon name="arrow" /></Button>
