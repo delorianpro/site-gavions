@@ -61,6 +61,7 @@ node scripts/qa/back-to-top.mjs
 node scripts/qa/form.mjs
 node scripts/qa/interactions.mjs
 node scripts/qa/app-tour.mjs
+node scripts/qa/header-anchor-navigation.mjs
 node scripts/qa/app-tour-gestures.mjs
 node scripts/qa/app-tour-indicator.mjs
 node scripts/qa/app-tour-mobile-scene.mjs
@@ -342,3 +343,31 @@ Ao testar esse modo com o roteiro automatizado, definir `QA_TOUR_EXPECT_DEBUG=1`
 Em produção, o roteiro verifica que painel e API de diagnóstico não existem,
 mesmo com a query. O teste mobile existente e a comparação de capturas de
 `app-tour-expansion.mjs` continuam responsáveis pela preservação do mobile.
+
+## Navegação por âncoras e consumo de recursos
+
+`header-anchor-navigation.mjs` valida 103 cenários, incluindo uma matriz de 72
+navegações pelos controles visíveis do header em desktop, mobile e movimento
+reduzido. Confere a chegada geométrica ao destino, o hash, a permanência no local
+em frames posteriores e a liberação da suspensão de O App. Também cobre histórico,
+URLs diretas, saída da apresentação imersiva por hash, cliques consecutivos, teclado e interrupções por wheel, pointer,
+touch e menu interno. Um início de rolagem não é considerado aprovação.
+
+`QA_ANCHOR_GROUP=anchors,history,consecutive,keyboard,interrupt,from-app` permite selecionar
+grupos para investigação. Sem essa variável, todos são executados. Os relatórios
+ficam na pasta externa configurada em `QA_OUTPUT_DIR`.
+
+Execute builds e suítes de navegador sequencialmente. Mantenha apenas o servidor
+necessário à rodada, encerre o navegador/servidor ao terminá-la e nunca reconstrua
+`.next` enquanto `next start` estiver servindo esse mesmo build. Não reduza a matriz
+ou as asserções para contornar falta de memória.
+
+Na comparação da correção de âncoras com `origin/main` (`aaafde3`),
+`app-tour-expansion-inputs.mjs` teve os mesmos 159 resultados nas duas versões:
+66 aprovações e 93 falhas, sem erros de navegador. Seu fixture salta para dentro da
+seção e espera um aparelho compacto, embora o controlador atual já inicie a
+expansão nessa entrada. As verificações foram mantidas integralmente; esse roteiro
+continua sinalizando a divergência preexistente. Para a máquina de estados atual,
+`app-tour-desktop-state.mjs` também verifica dimensões físicas, frames, inércia,
+teclado, menus, ciclo de vida e mudanças de geometria (149 verificações aprovadas).
+Ver [diagnóstico e solução](../../docs/header-anchor-navigation.md).

@@ -1,3 +1,5 @@
+import { createSectionNavigation } from "./section-navigation";
+
 /** Desktop-only presentation owner. React renders the selected step; this
  * controller owns activation, physical expansion and permission to navigate. */
 export type DesktopPhase = "inactive" | "ready" | "entering" | "active" | "leaving";
@@ -11,6 +13,7 @@ export type DesktopOptions = {
   onStep: (index: number, focus: boolean) => void;
   onEntry: (index: number) => void;
   onImmersion: (active: boolean) => void;
+  onNavigationEnd?: () => void;
 };
 type Pose = { transform: string; scale: number; y: number; width: number; height: number };
 type Motion = { from: number; target: number; offset: number; started: number; animation: Animation | null;
@@ -33,6 +36,24 @@ export function createDesktopController(options: () => DesktopOptions, initialIn
   let wheel = { time: -Infinity, changed: -Infinity, distance: 0, owned: false, consumed: false };
   const keys = new Set<string>();
   const pressedKeys = new Set<string>();
+  const navigation = createSectionNavigation({
+    onStart: () => {
+      stopMotion(true); nativeTarget = null; resetInput();
+      const expanded = phase === "active" || phase === "entering" || phase === "leaving";
+      setPhase("inactive", "section-navigation");
+      root()?.setAttribute("data-section-navigation", "");
+      if (expanded) applyPose(false);
+      options().onImmersion(false);
+      previousY = window.scrollY;
+    },
+    onEnd: () => {
+      root()?.removeAttribute("data-section-navigation");
+      previousY = window.scrollY;
+      initialized = false;
+      synchronize("navigation-end");
+      options().onNavigationEnd?.();
+    },
+  });
   const root = () => options().root.current;
   const geometry = () => options().geometry.current;
   const desktop = () => window.innerWidth >= 700 && !geometry().mobile;
@@ -64,7 +85,7 @@ export function createDesktopController(options: () => DesktopOptions, initialIn
       expectedPhoneTop: bar ? bar.bottom + 8 : null, physicalReady: physicalReady(),
       slotTransform: slot()?.style.transform, viewport: { width: innerWidth, height: innerHeight },
       wheel: { owned: wheel.owned, consumed: wheel.consumed }, heldKeys: [...keys], pressedKeys: [...pressedKeys],
-      elapsed: motion ? performance.now() - motion.started : null };
+      elapsed: motion ? performance.now() - motion.started : null, sectionNavigation: navigation.isActive() };
   }
   function log(type: string, detail: Record<string, unknown> = {}) {
     if (diagnostics) diagnostics.record(type, { ...snapshot(), ...detail });
@@ -159,7 +180,7 @@ export function createDesktopController(options: () => DesktopOptions, initialIn
     attached.playbackRate = 0; attached.currentTime = 0;
   }
   function beginEntry(next = index, reason = "gesture") {
-    if (!enabled() || disposed) return false;
+    if (!enabled() || disposed || navigation.isActive()) return false;
     commitStep(next);
     nativeTarget = null;
     if (motion) {
@@ -239,6 +260,7 @@ export function createDesktopController(options: () => DesktopOptions, initialIn
   function holdingInput() { return keys.size > 0 || wheel.owned && wheel.consumed && performance.now() - wheel.time < WHEEL_QUIET_MS; }
   function synchronize(reason = "scroll") {
     if (disposed) return;
+    if (navigation.isActive()) { previousY = window.scrollY; return; }
     if (!desktop()) { resetForMobile(); return; }
     if (!enabled()) { if (phase !== "inactive") { stopMotion(true); applyPose(false, false); setPhase("inactive", "viewport-fallback"); } presentImmersion(); return; }
     const y = window.scrollY, direction = Math.sign(y - previousY);
@@ -275,6 +297,7 @@ export function createDesktopController(options: () => DesktopOptions, initialIn
     if (reason === "scroll" && direction && phase === "ready" && inward(direction)) beginEntry(index, "native-scroll-entry");
   }
   function updateGeometry(previous?: TourGeometry) {
+    if (navigation.isActive()) { previousY = window.scrollY; return; }
     if (!desktop()) { resetForMobile(); return; }
     const wasInside = previous && window.scrollY >= previous.start - 1
       && window.scrollY <= previous.start + (previous.enabled ? previous.travel : previous.height) + 1;
@@ -305,6 +328,7 @@ export function createDesktopController(options: () => DesktopOptions, initialIn
     synchronize("measure");
   }
   function select(next: number, focus = false, gesture = false) {
+    navigation.cancel();
     if (!desktop()) return;
     if (!enabled()) {
       commitStep(next, focus);
@@ -418,13 +442,15 @@ export function createDesktopController(options: () => DesktopOptions, initialIn
     if (nativeTarget !== null) { nativeTarget = null; synchronize("scrollend"); }
   }
   function connect() {
-    disposed = false; previousY = window.scrollY; const currentConnection = ++connection; synchronize("connect");
+    disposed = false;
+    const disconnectNavigation = navigation.connect();
+    previousY = window.scrollY; const currentConnection = ++connection; synchronize("connect");
     if (process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).get("appTourDebug") === "1") {
       void import("./desktop-diagnostics").then(module => { if (!disposed && connection === currentConnection) { diagnostics?.dispose(); diagnostics = module.createDesktopDiagnostics(snapshot); log("connected"); } });
     }
-    return () => { disposed = true; connection++; stopMotion(true); animation?.cancel(); diagnostics?.dispose(); diagnostics = null; resetInput(); slot()?.style.removeProperty("transform"); initialized = false; phase = "inactive"; };
+    return () => { disconnectNavigation(); root()?.removeAttribute("data-section-navigation"); disposed = true; connection++; stopMotion(true); animation?.cancel(); diagnostics?.dispose(); diagnostics = null; resetInput(); slot()?.style.removeProperty("transform"); initialized = false; phase = "inactive"; };
   }
   return { connect, synchronize, updateGeometry, resetForMobile, select, move, wheel: wheelEvent, keyDown, keyUp,
-    resetInput, scrollEnd, coordinateImmersion, snapshot };
+    resetInput, scrollEnd, coordinateImmersion, snapshot, isNavigating: navigation.isActive, cancelNavigation: navigation.cancel };
 }
 export type DesktopController = ReturnType<typeof createDesktopController>;
