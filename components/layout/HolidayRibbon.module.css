@@ -1,0 +1,117 @@
+/* Desktop (>= 640px): medidas e posicionamento anteriores preservados. */
+.badge {
+  --badge-width-mobile: 100px;
+  --badge-width-tablet: 212px;
+  --badge-width-notebook: 180px;
+  --badge-width-desktop: 186px;
+  --badge-width-wide: 250px;
+  --badge-right-mobile: 4px;
+  --badge-right-tablet: 12px;
+  --badge-right-notebook: 8px;
+  --badge-right-desktop: 12px;
+  --badge-right-wide: 30px;
+  --badge-width: var(--badge-width-mobile);
+  --badge-top: -100px;
+  --badge-right: var(--badge-right-mobile);
+  --badge-layer: 49;
+
+  position: absolute;
+  top: var(--badge-top);
+  right: var(--badge-right);
+  width: var(--badge-width);
+  /* O header mantém precedência sobre o cordão nas telas mais estreitas. */
+  z-index: var(--badge-layer);
+  pointer-events: none;
+  user-select: none;
+}
+
+.badge img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.badge picture { display: block; }
+
+@media (max-width: 640px) {
+  .badge {
+    --badge-width: var(--badge-width-mobile);
+    --badge-right: var(--badge-right-mobile);
+    --badge-top: 50px;
+  }
+}
+
+/* Mobile (< 640px): cada classe tem seus próprios valores, sem afetar o desktop.
+   Os nomes das variáveis são compartilhados, mas seu escopo é a classe de cada arte.
+   Mantenha height: auto para a proporção original. Margens reservam espaço;
+   top/left deslocam a arte em relação ao espaço que ela ocupa no fluxo. */
+@media (width < 640px) {
+  .christmasMobileBanner {
+    --mobile-banner-width: 100%;
+    --mobile-banner-height: auto;
+    --mobile-banner-top: 0px;
+    --mobile-banner-left: 0px;
+    --mobile-banner-margin-top: 0px;
+    --mobile-banner-margin-right: 0px;
+    --mobile-banner-margin-bottom: 0px;
+    --mobile-banner-margin-left: 0px;
+
+  }
+
+  .newYearMobileBanner {
+    --mobile-banner-width: 100%;
+    --mobile-banner-height: auto;
+    --mobile-banner-top: 0px;
+    --mobile-banner-left: 0px;
+    --mobile-banner-margin-top: 0px;
+    --mobile-banner-margin-right: 0px;
+    --mobile-banner-margin-bottom: 0px;
+    --mobile-banner-margin-left: 0px;
+  }
+
+  .badge {
+    position: relative;
+    top: var(--mobile-banner-top);
+    left: var(--mobile-banner-left);
+    right: auto;
+    width: var(--mobile-banner-width);
+    margin-top: var(--mobile-banner-margin-top);
+    margin-right: var(--mobile-banner-margin-right);
+    margin-bottom: var(--mobile-banner-margin-bottom);
+    margin-left: var(--mobile-banner-margin-left);
+  }
+
+  .badge img {
+    height: var(--mobile-banner-height);
+    object-fit: contain;
+  }
+}
+
+@media (min-width: 641px) {
+  .badge {
+    --badge-width: var(--badge-width-tablet);
+    --badge-right: var(--badge-right-tablet);
+  }
+}
+
+@media (min-width: 980px) {
+  .badge {
+    --badge-width: var(--badge-width-notebook);
+    --badge-right: var(--badge-right-notebook);
+  }
+}
+
+@media (min-width: 1360px) {
+  .badge {
+    --badge-width: var(--badge-width-desktop);
+    --badge-right: var(--badge-right-desktop);
+  }
+}
+
+@media (min-width: 1492px) {
+  .badge {
+    --badge-width: var(--badge-width-wide);
+    --badge-right: var(--badge-right-wide);
+  }
+}

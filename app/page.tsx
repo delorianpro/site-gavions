@@ -19,6 +19,7 @@ import { FaqSection } from "@/components/sections/FaqSection";
 import { LeadSection } from "@/components/sections/LeadSection";
 import { SvgDefinitions } from "@/components/icons/SvgDefinitions";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { HolidayRibbon } from "@/components/layout/HolidayRibbon";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FloatingActions } from "@/components/layout/FloatingActions";
 
@@ -68,6 +69,7 @@ export default function Home() {
           }}
         />
         <SvgDefinitions />
+        <HolidayRibbon />
         <SiteHeader />
         <main id="conteudo">
           <HeroSection />

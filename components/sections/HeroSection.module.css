@@ -8,6 +8,15 @@
   -webkit-mask-image: linear-gradient(#000 70%, transparent);
   mask-image: linear-gradient(#000 70%, transparent);
 }
+/* Estende o mesmo fundo até a faixa: uma única superfície, sem copiar gradientes.
+   O header permanece fora da Hero e conserva seu sticky ao longo de toda a página.
+   A distância é medida pelo HolidayRibbon; nenhuma caixa do conteúdo se move. */
+@media (width < 640px) {
+  .hero[data-holiday-background] { overflow: visible; }
+  .hero[data-holiday-background] .heroBg {
+    top: calc(-1 * var(--holiday-hero-background-extension));
+  }
+}
 .heroIn { display: grid; gap: 56px; align-items: center; }
 .heroCopy h1 { margin-bottom: 20px; font-size: clamp(2.2rem, 4.4vw, 3.5rem); white-space: nowrap; }
 .heroAccent { color: #86eb9a; line-height: 120%; }
