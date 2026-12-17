@@ -53,6 +53,9 @@ export QA_BASE_URL=http://127.0.0.1:3107
 # QA_OUTPUT_DIR deve apontar para uma pasta externa ao checkout.
 node scripts/qa/black-friday.mjs
 node scripts/qa/black-friday-hydration.mjs
+node scripts/qa/holiday-ribbons.mjs
+node scripts/qa/holiday-ribbons-browser.mjs
+node scripts/qa/holiday-ribbons-navigation.mjs
 node scripts/qa/leads.mjs
 node scripts/qa/leads-api.mjs
 node scripts/qa/client-secrets.mjs
@@ -107,6 +110,9 @@ a regressão da aplicação disponível em checkouts que não tenham o site anti
 | --- | --- |
 | `black-friday.mjs` | Calendário, prazo absoluto, formatos, limite de 48 horas, snapshots de SSR/hidratação, retomada da campanha e limpeza do relógio compartilhado |
 | `black-friday-hydration.mjs` | HTML inicial real, console, recargas com cache do navegador limpo, desktop/mobile, transição e encerramento; funciona em dev e produção |
+| `holiday-ribbons.mjs` | Calendário de Natal/Ano Novo, badges desktop e faixas mobile (dimensões e canal alfa), limites em milissegundos, timers, retomada, SSR e prévia restrita ao desenvolvimento; sem servidor |
+| `holiday-ribbons-browser.mjs` | Nove cenários em 21 larguras, faixas mobile no topo abaixo de 640 px, desktop preservado desde 640 px, troca ao redimensionar, Hero/header com e sem decoração (somente deslocamento pela altura da faixa), fundo original contínuo, comparação de todas as seções com referência opcional, cliques, rolagem, transparência, requisições, hidratação, troca por timer, fusos e prévias em dev/produção; roteiro em [holiday-ribbons.md](../../docs/holiday-ribbons.md) |
+| `holiday-ribbons-navigation.mjs` | Sticky longe da Hero, clique real em Agendar, navegação por âncoras, transições reais das cinco etapas do app, saída/reentrada e remoção da faixa com página rolada em 12 cenários mobile/desktop; sem alterar header ou formulário |
 | `leads.mjs` | Validação, máscara, saneamento, codificação, contratos de resposta, POST permitido, confirmação explícita, timeout, cancelamento e filtragem de analytics |
 | `form.mjs` | Cinco etapas, teclado, foco, persistência, composição, honeypot, duplicidade, desafio, falhas, alternativas, ausência de destino, estados responsivos e proteção sem JS/pré-hidratação |
 | `leads-api.mjs` | Handlers com fetch/relógio/ambiente fictícios: normalização, obrigatórios/opcionais, listas, consentimento, origem, token, limites e falhas do Supabase |

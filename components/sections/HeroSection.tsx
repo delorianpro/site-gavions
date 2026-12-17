@@ -10,7 +10,7 @@ import shared from "@/components/ui/Primitives.module.css";
 export function HeroSection() {
   return (
     <section className={styles.hero} id="topo">
-      <div className={styles.heroBg} aria-hidden="true"></div>
+      <div className={styles.heroBg} data-hero-background="" aria-hidden="true"></div>
       <BlackFridayCampaign variant="desktop" />
       <CtaTarget target="hero" className={`${shared.wrap} ${styles.heroIn}`}>
         <div className={styles.heroCopy}>
