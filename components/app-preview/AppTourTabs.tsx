@@ -44,6 +44,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
   const mobilePinned = useRef(false);
   const immersionTransition = useRef<Animation | null>(null);
   const presentImmersion = useRef<(next: boolean) => void>(() => {});
+  const navigationFinished = useRef<() => void>(() => {});
   const restoreFocus = useRef<string | null>(null);
   const reducedMotion = useReducedMotion();
   const mobileLayout = useMediaQuery("(max-width: 699px)");
@@ -54,6 +55,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
     onStep: (index, focus) => { activate(index, true); track("app_tab", { tab: `t-${panels[index].id}` as AppTabId }); if (focus) buttons.current[index]?.focus({ preventScroll: true }); },
     onEntry: (index) => { setExplored(true); track("app_tab", { tab: `t-${panels[index].id}` as AppTabId }); },
     onImmersion: (next) => presentImmersion.current(next),
+    onNavigationEnd: () => navigationFinished.current(),
   });
 
   useEffect(() => () => {
@@ -102,6 +104,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
     let measureFrame = 0;
 
     function setImmersive(next: boolean) {
+      if (desktop.isNavigating()) next = false;
       if (!container || !sticky) return;
       if (next === immersion.getSnapshot()) {
         if (container.dataset.immersive !== String(next)) container.dataset.immersive = String(next);
@@ -148,6 +151,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
     }
 
     function syncFromScroll() {
+      if (desktop.isNavigating()) { setImmersive(false); return; }
       const { enabled, start, step, mobile, height, travel } = geometry.current;
       if (mobile && container && sticky
         && (Math.abs(sticky.getBoundingClientRect().height - height) > .5
@@ -198,8 +202,8 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
         container.style.height = `${height + travel}px`;
         // Inserting the track during hydration must not let browser scroll
         // anchoring add its height to a restored document position.
-        if (firstMeasurement) window.scrollTo({ top: scrollPosition, behavior: "instant" });
-        if (!firstMeasurement && wasPinned
+        if (firstMeasurement && !desktop.isNavigating()) window.scrollTo({ top: scrollPosition, behavior: "instant" });
+        if (!firstMeasurement && wasPinned && !desktop.isNavigating()
           && (Math.abs(previous.start - start) > .5 || previous.step !== step || !previous.mobile)) {
           const progress = previous.mobile ? mobileProgress.current : active + .5;
           window.scrollTo({ top: start + progress * step, behavior: "instant" });
@@ -239,8 +243,8 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
       geometry.current = { enabled, start, step, travel, height };
       container.dataset.scrollytelling = String(enabled);
       container.style.height = enabled ? `${height + travel}px` : "";
-      if (!previous.enabled && enabled) window.scrollTo({ top: scrollPosition, behavior: "instant" });
-      if (previous.mobile && mobilePinned.current) window.scrollTo({ top: enabled ? start + (active + .5) * step : start, behavior: "instant" });
+      if (!previous.enabled && enabled && !desktop.isNavigating()) window.scrollTo({ top: scrollPosition, behavior: "instant" });
+      if (previous.mobile && mobilePinned.current && !desktop.isNavigating()) window.scrollTo({ top: enabled ? start + (active + .5) * step : start, behavior: "instant" });
       desktop.updateGeometry(previous);
       syncFromScroll();
     }
@@ -250,6 +254,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
       measureFrame = requestAnimationFrame(measure);
     }
     presentImmersion.current = setImmersive;
+    navigationFinished.current = syncFromScroll;
     function onScroll() {
       if (!geometry.current.mobile) { desktop.synchronize("scroll"); return; }
       cancelAnimationFrame(scrollFrame);
@@ -292,6 +297,7 @@ export function AppTourTabs({ panels }: { panels: TourPanel[] }) {
     navigate: (index, focus) => select(index, focus, true) });
 
   function select(index: number, focus: boolean, gesture = false) {
+    desktop.cancelNavigation();
     const { enabled, start, step, mobile } = geometry.current;
     if (!mobile && window.innerWidth >= 700) { desktop.select(index, focus, gesture); return; }
     // A state commit can remeasure before the scroll event updates these refs.
